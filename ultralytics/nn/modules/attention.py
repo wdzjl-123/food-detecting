@@ -3,7 +3,8 @@
 # https://arxiv.org/abs/1807.06521
 
 import torch
-import torch.nn as nn
+from torch import nn
+
 
 class ChannelAttention(nn.Module):
     """Channel-attention module."""
@@ -58,6 +59,7 @@ class CBAM(nn.Module):
         x = x * self.ca(x)
         x = x * self.sa(x)
         return x
+
 
 class TransformerLayer(nn.Module):
     """Transformer layer."""
