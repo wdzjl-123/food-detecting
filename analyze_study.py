@@ -1,5 +1,7 @@
-import optuna
 import sys
+
+import optuna
+
 
 def analyze_study():
     """Loads an Optuna study from the database and prints a summary."""
@@ -18,16 +20,14 @@ def analyze_study():
 
     # --- Sort trials by their value (mIoU) in descending order ---
     completed_trials = sorted(
-        [t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE],
-        key=lambda t: t.value, 
-        reverse=True
+        [t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE], key=lambda t: t.value, reverse=True
     )
 
     print("\n--- All Completed Trials (sorted by best mIoU) ---")
     for i, trial in enumerate(completed_trials):
         print(f"  Trial {trial.number}:")
         print(f"    mIoU: {trial.value:.4f}")
-        print(f"    Params:")
+        print("    Params:")
         for key, value in trial.params.items():
             # Format float values to be more readable
             if isinstance(value, float):
@@ -52,6 +52,7 @@ def analyze_study():
         else:
             print(f"    {key}: {value}")
     print("--------------------------")
+
 
 if __name__ == "__main__":
     analyze_study()

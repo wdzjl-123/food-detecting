@@ -1,10 +1,8 @@
-import torch
-import torch.nn.functional as F
-from tqdm import tqdm
 import numpy as np
+import torch
 import torch.distributed as dist
+from tqdm import tqdm
 
-from .model import SE_FoodSegNet # Updated model name
 
 def reduce_tensor(tensor):
     rt = tensor.clone()
@@ -12,18 +10,19 @@ def reduce_tensor(tensor):
     rt /= dist.get_world_size()
     return rt
 
+
 def calculate_metrics(predictions, targets, num_classes, ignore_index=255):
     # Ensure predictions and targets are on CPU for numpy operations
     predictions = predictions.cpu().numpy()
     targets = targets.cpu().numpy()
 
     # Filter out ignore_index
-    valid_pixels = (targets != ignore_index)
+    valid_pixels = targets != ignore_index
     predictions = predictions[valid_pixels]
     targets = targets[valid_pixels]
 
     if targets.size == 0:
-        return 0.0, 0.0, 0.0 # No valid pixels to evaluate
+        return 0.0, 0.0, 0.0  # No valid pixels to evaluate
 
     # Overall accuracy (pixel accuracy)
     aacc = np.sum(predictions == targets) / targets.size
@@ -44,14 +43,15 @@ def calculate_metrics(predictions, targets, num_classes, ignore_index=255):
     # Mean accuracy (mAcc)
     # Avoid division by zero for classes not present in targets
     class_accuracies = np.where(target_count > 0, intersection / target_count, np.nan)
-    macc = np.nanmean(class_accuracies) # Mean of valid class accuracies
+    macc = np.nanmean(class_accuracies)  # Mean of valid class accuracies
 
     # Mean IoU (mIoU)
     # Avoid division by zero for classes not present in targets or where union is zero
     iou_per_class = np.where(union > 0, intersection / union, np.nan)
-    miou = np.nanmean(iou_per_class) # Mean of valid class IoUs
+    miou = np.nanmean(iou_per_class)  # Mean of valid class IoUs
 
     return miou, macc, aacc
+
 
 def evaluate(model, val_loader, device, num_classes):
     model.eval()
@@ -62,11 +62,11 @@ def evaluate(model, val_loader, device, num_classes):
 
     with torch.no_grad():
         progress_bar = tqdm(val_loader, desc="Evaluating", disable=dist.get_rank() != 0)
-        for images, masks, _, _ in progress_bar: # Ignore boundary and img_paths for evaluation
+        for images, masks, _, _ in progress_bar:  # Ignore boundary and img_paths for evaluation
             images = images.to(device, non_blocking=True)
             masks = masks.to(device, non_blocking=True)
 
-            seg_logits = model(images) # Only need seg_logits for evaluation
+            seg_logits = model(images)  # Only need seg_logits for evaluation
             predictions = torch.argmax(seg_logits, dim=1)
 
             # Calculate metrics for current batch

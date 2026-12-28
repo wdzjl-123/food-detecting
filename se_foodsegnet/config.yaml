@@ -1,9 +1,9 @@
 # Training Configuration for SwinFPNASPPPPM
 
 # --- Paths and Logging ---
-log_file: 'training.log'
-save_path: 'swin_fpn_aspp_ppm_best.pth'
-data_config: 'data.yaml' # Path to the dataset configuration file
+log_file: "training.log"
+save_path: "swin_fpn_aspp_ppm_best.pth"
+data_config: "data.yaml" # Path to the dataset configuration file
 
 # --- Model and Data ---
 num_classes: 104
@@ -17,8 +17,8 @@ early_stop_patience: 25
 freeze_backbone: true # Set to true for initial warmup/transfer learning stages
 
 # --- Optimizer and Scheduler ---
-learning_rate: 1e-4      # Base LR for warmup
-finetune_lr: 2.5e-5        # Base LR for finetuning
+learning_rate: 1e-4 # Base LR for warmup
+finetune_lr: 2.5e-5 # Base LR for finetuning
 backbone_lr_multiplier: 0.2 # Multiplier for backbone parameters
 weight_decay: 0.05
 scheduler:
@@ -43,7 +43,7 @@ base_port: 12365 # Port for DDP
 
 # --- Model Architecture ---
 backbone:
-  backbone_name: 'swin_large_patch4_window7_224'
+  backbone_name: "swin_large_patch4_window7_224"
   pretrained: true
   out_indices: [0, 1, 2, 3]
 sota:

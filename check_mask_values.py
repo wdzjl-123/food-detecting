@@ -1,10 +1,11 @@
-
 import os
+
 import numpy as np
 from PIL import Image
 
 TRAIN_MASK_DIR = "/home/ps/深度学习/ultralytics/datasets/FoodSeg103_prepared/train/masks/"
 VAL_MASK_DIR = "/home/ps/深度学习/ultralytics/datasets/FoodSeg103_prepared/validation/masks/"
+
 
 def check_mask_values(mask_dir):
     all_pixel_values = set()
@@ -17,11 +18,12 @@ def check_mask_values(mask_dir):
                 unique_values = np.unique(mask)
                 for val in unique_values:
                     all_pixel_values.add(val)
-                if i % 100 == 0: # Print progress
-                    print(f"  Processed {i+1} masks. Unique values found so far: {sorted(list(all_pixel_values))}")
+                if i % 100 == 0:  # Print progress
+                    print(f"  Processed {i + 1} masks. Unique values found so far: {sorted(all_pixel_values)}")
             except Exception as e:
                 print(f"Error processing {mask_path}: {e}")
-    return sorted(list(all_pixel_values))
+    return sorted(all_pixel_values)
+
 
 if __name__ == "__main__":
     print("--- Checking Training Masks ---")
