@@ -5,14 +5,12 @@ import torch
 # 1. Metrics Calculator
 # ====================================================================
 
+
 class SegmentationMetrics:
+    """Computes key metrics for semantic segmentation: - Pixel Accuracy - Mean Accuracy (per-class accuracy average) -
+    Mean Intersection over Union (mIoU) - Frequency Weighted Intersection over Union (FWIoU).
     """
-    Computes key metrics for semantic segmentation:
-    - Pixel Accuracy
-    - Mean Accuracy (per-class accuracy average)
-    - Mean Intersection over Union (mIoU)
-    - Frequency Weighted Intersection over Union (FWIoU)
-    """
+
     def __init__(self, num_classes):
         self.num_classes = num_classes
         self.confusion_matrix = np.zeros((num_classes, num_classes))
@@ -23,16 +21,16 @@ class SegmentationMetrics:
         # Calculate the confusion matrix for the valid pixels
         hist = np.bincount(
             self.num_classes * label_true[mask].astype(int) + label_pred[mask],
-            minlength=self.num_classes ** 2,
+            minlength=self.num_classes**2,
         ).reshape(self.num_classes, self.num_classes)
         return hist
 
     def update(self, label_trues, label_preds):
-        """
-        Update the confusion matrix with a batch of predictions and ground truths.
+        """Update the confusion matrix with a batch of predictions and ground truths.
+
         Args:
             label_trues (torch.Tensor or np.ndarray): Ground truth masks (N, H, W)
-            label_preds (torch.Tensor or np.ndarray): Predicted masks (N, H, W)
+            label_preds (torch.Tensor or np.ndarray): Predicted masks (N, H, W).
         """
         # Convert tensors to numpy arrays if they are not already
         if torch.is_tensor(label_trues):
@@ -44,9 +42,7 @@ class SegmentationMetrics:
             self.confusion_matrix += self._fast_hist(lt.flatten(), lp.flatten())
 
     def get_scores(self):
-        """
-        Returns a dictionary of calculated metrics.
-        """
+        """Returns a dictionary of calculated metrics."""
         hist = self.confusion_matrix
         # True positives (diagonal)
         tp = np.diag(hist)
@@ -59,13 +55,13 @@ class SegmentationMetrics:
         pixel_acc = tp.sum() / hist.sum()
 
         # Intersection over Union (IoU) for each class
-        with np.errstate(divide='ignore', invalid='ignore'):
+        with np.errstate(divide="ignore", invalid="ignore"):
             iou = tp / (sum_gt + sum_pred - tp)
         # Mean IoU
         mean_iou = np.nanmean(iou)
 
         # Per-class Accuracy
-        with np.errstate(divide='ignore', invalid='ignore'):
+        with np.errstate(divide="ignore", invalid="ignore"):
             acc = tp / sum_gt
         # Mean Accuracy
         mean_acc = np.nanmean(acc)
@@ -75,26 +71,25 @@ class SegmentationMetrics:
         fw_iou = (freq[freq > 0] * iou[freq > 0]).sum()
 
         return {
-            'Pixel_Accuracy': pixel_acc,
-            'Mean_Accuracy': mean_acc,
-            'Mean_IoU': mean_iou,
-            'FreqW_IoU': fw_iou,
+            "Pixel_Accuracy": pixel_acc,
+            "Mean_Accuracy": mean_acc,
+            "Mean_IoU": mean_iou,
+            "FreqW_IoU": fw_iou,
         }
 
     def reset(self):
-        """
-        Resets the confusion matrix to zeros.
-        """
+        """Resets the confusion matrix to zeros."""
         self.confusion_matrix = np.zeros((self.num_classes, self.num_classes))
+
 
 # ====================================================================
 # 2. TTA (Test-Time Augmentation) - for more robust evaluation
 # ====================================================================
 
+
 def tta_inference(model, image, device):
-    """
-    Performs Test-Time Augmentation by inferring on the original image and its horizontal flip.
-    The final prediction is the average of the two.
+    """Performs Test-Time Augmentation by inferring on the original image and its horizontal flip. The final prediction
+    is the average of the two.
     """
     # Original image inference
     seg_logits, _, _ = model(image.to(device))
