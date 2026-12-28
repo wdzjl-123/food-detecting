@@ -2,13 +2,12 @@ import math
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-from PIL import Image, ImageOps, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
 from pptx import Presentation
 from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_AUTO_SHAPE_TYPE, MSO_CONNECTOR
-from pptx.enum.text import PP_ALIGN, MSO_VERTICAL_ANCHOR
+from pptx.enum.text import MSO_VERTICAL_ANCHOR, PP_ALIGN
 from pptx.util import Inches, Pt
-
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET_DIR = ROOT / "outputs" / "patent_ppt_assets"
@@ -124,9 +123,20 @@ def add_bg(slide, color=PALETTE["bg"]):
     fill.fore_color.rgb = color
 
 
-def add_textbox(slide, left, top, width, height, text="", font_size=20, bold=False,
-                color=PALETTE["text"], align=PP_ALIGN.LEFT, font_name="Microsoft YaHei",
-                line_spacing=1.15):
+def add_textbox(
+    slide,
+    left,
+    top,
+    width,
+    height,
+    text="",
+    font_size=20,
+    bold=False,
+    color=PALETTE["text"],
+    align=PP_ALIGN.LEFT,
+    font_name="Microsoft YaHei",
+    line_spacing=1.15,
+):
     shape = slide.shapes.add_textbox(left, top, width, height)
     text_frame = shape.text_frame
     text_frame.clear()
@@ -179,12 +189,37 @@ def add_panel(slide, left, top, width, height, fill_rgb=PALETTE["panel"], line_r
 
 def add_metric_card(slide, left, top, width, height, title, value, caption):
     add_panel(slide, left, top, width, height, fill_rgb=PALETTE["white"])
-    add_textbox(slide, left + Inches(0.2), top + Inches(0.18), width - Inches(0.4), Inches(0.25),
-                title, font_size=16, color=PALETTE["muted"])
-    add_textbox(slide, left + Inches(0.2), top + Inches(0.48), width - Inches(0.4), Inches(0.42),
-                value, font_size=26, bold=True, color=PALETTE["accent_dark"])
-    add_textbox(slide, left + Inches(0.2), top + Inches(0.95), width - Inches(0.4), Inches(0.3),
-                caption, font_size=11, color=PALETTE["muted"])
+    add_textbox(
+        slide,
+        left + Inches(0.2),
+        top + Inches(0.18),
+        width - Inches(0.4),
+        Inches(0.25),
+        title,
+        font_size=16,
+        color=PALETTE["muted"],
+    )
+    add_textbox(
+        slide,
+        left + Inches(0.2),
+        top + Inches(0.48),
+        width - Inches(0.4),
+        Inches(0.42),
+        value,
+        font_size=26,
+        bold=True,
+        color=PALETTE["accent_dark"],
+    )
+    add_textbox(
+        slide,
+        left + Inches(0.2),
+        top + Inches(0.95),
+        width - Inches(0.4),
+        Inches(0.3),
+        caption,
+        font_size=11,
+        color=PALETTE["muted"],
+    )
 
 
 def add_image(slide, image_path, left, top, width=None, height=None):
@@ -192,20 +227,31 @@ def add_image(slide, image_path, left, top, width=None, height=None):
 
 
 def add_section_title(slide, title, subtitle=None):
-    add_textbox(slide, Inches(0.55), Inches(0.32), Inches(8.2), Inches(0.42),
-                title, font_size=28, bold=True, color=PALETTE["text"])
-    slide.shapes.add_shape(MSO_AUTO_SHAPE_TYPE.RECTANGLE, Inches(0.55), Inches(0.86), Inches(1.1), Inches(0.06)).fill.solid()
+    add_textbox(
+        slide,
+        Inches(0.55),
+        Inches(0.32),
+        Inches(8.2),
+        Inches(0.42),
+        title,
+        font_size=28,
+        bold=True,
+        color=PALETTE["text"],
+    )
+    slide.shapes.add_shape(
+        MSO_AUTO_SHAPE_TYPE.RECTANGLE, Inches(0.55), Inches(0.86), Inches(1.1), Inches(0.06)
+    ).fill.solid()
     accent_line = slide.shapes[-1]
     accent_line.fill.fore_color.rgb = PALETTE["accent"]
     accent_line.line.fill.background()
     if subtitle:
-        add_textbox(slide, Inches(0.55), Inches(0.96), Inches(6.8), Inches(0.3),
-                    subtitle, font_size=12, color=PALETTE["muted"])
+        add_textbox(
+            slide, Inches(0.55), Inches(0.96), Inches(6.8), Inches(0.3), subtitle, font_size=12, color=PALETTE["muted"]
+        )
 
 
 def add_footer(slide, text="FoodSeg103 / CSDAF / Patent concept"):
-    add_textbox(slide, Inches(0.55), Inches(7.0), Inches(4.0), Inches(0.2),
-                text, font_size=9, color=PALETTE["muted"])
+    add_textbox(slide, Inches(0.55), Inches(7.0), Inches(4.0), Inches(0.2), text, font_size=9, color=PALETTE["muted"])
 
 
 def add_architecture_flow(slide):
@@ -221,8 +267,17 @@ def add_architecture_flow(slide):
     ]
     for label, left, width in boxes:
         add_panel(slide, left, y, width, h, fill_rgb=PALETTE["white"])
-        add_textbox(slide, left + Inches(0.08), y + Inches(0.2), width - Inches(0.16), Inches(0.28),
-                    label, font_size=17, bold=True, align=PP_ALIGN.CENTER)
+        add_textbox(
+            slide,
+            left + Inches(0.08),
+            y + Inches(0.2),
+            width - Inches(0.16),
+            Inches(0.28),
+            label,
+            font_size=17,
+            bold=True,
+            align=PP_ALIGN.CENTER,
+        )
 
     for idx in range(len(boxes) - 1):
         x1 = boxes[idx][1] + boxes[idx][2]
@@ -232,12 +287,30 @@ def add_architecture_flow(slide):
         conn.line.width = Pt(2.0)
         conn.line.end_arrowhead = True
 
-    top_box = add_panel(slide, Inches(5.6), Inches(3.45), Inches(2.0), Inches(0.68), fill_rgb=PALETTE["accent_soft"])
-    add_textbox(slide, Inches(5.72), Inches(3.62), Inches(1.75), Inches(0.25),
-                "语义 → 细节: 空间注意", font_size=14, bold=True, align=PP_ALIGN.CENTER)
-    bottom_box = add_panel(slide, Inches(5.6), Inches(4.36), Inches(2.0), Inches(0.68), fill_rgb=PALETTE["accent_soft"])
-    add_textbox(slide, Inches(5.72), Inches(4.53), Inches(1.75), Inches(0.25),
-                "细节 → 语义: 通道注意", font_size=14, bold=True, align=PP_ALIGN.CENTER)
+    add_panel(slide, Inches(5.6), Inches(3.45), Inches(2.0), Inches(0.68), fill_rgb=PALETTE["accent_soft"])
+    add_textbox(
+        slide,
+        Inches(5.72),
+        Inches(3.62),
+        Inches(1.75),
+        Inches(0.25),
+        "语义 → 细节: 空间注意",
+        font_size=14,
+        bold=True,
+        align=PP_ALIGN.CENTER,
+    )
+    add_panel(slide, Inches(5.6), Inches(4.36), Inches(2.0), Inches(0.68), fill_rgb=PALETTE["accent_soft"])
+    add_textbox(
+        slide,
+        Inches(5.72),
+        Inches(4.53),
+        Inches(1.75),
+        Inches(0.25),
+        "细节 → 语义: 通道注意",
+        font_size=14,
+        bold=True,
+        align=PP_ALIGN.CENTER,
+    )
 
     conn1 = slide.shapes.add_connector(MSO_CONNECTOR.ELBOW, Inches(6.85), Inches(3.45), Inches(6.85), Inches(2.9))
     conn1.line.color.rgb = PALETTE["olive"]
@@ -279,20 +352,53 @@ def build_presentation():
     band = slide.shapes[-1]
     band.fill.fore_color.rgb = PALETTE["accent_dark"]
     band.line.fill.background()
-    add_textbox(slide, Inches(0.75), Inches(0.85), Inches(6.5), Inches(1.0),
-                "基于双向跨尺度注意融合的\n食物图像语义分割专利方案", font_size=26, bold=True)
-    add_textbox(slide, Inches(0.78), Inches(2.0), Inches(5.8), Inches(0.55),
-                "组会汇报 | CSDAF Patent Concept", font_size=16, color=PALETTE["accent_dark"])
-    add_bullets(slide, Inches(0.8), Inches(2.7), Inches(5.5), Inches(2.0), [
-        "面向食物图像分割中的菜品粘连、边界模糊和相似食材混淆",
-        "核心模块: 语义引导细节的空间注意 + 细节约束语义的通道注意",
-        "当前仓库已有训练日志、测试指标和可视化结果，可直接支撑一版组会展示"
-    ], font_size=18)
+    add_textbox(
+        slide,
+        Inches(0.75),
+        Inches(0.85),
+        Inches(6.5),
+        Inches(1.0),
+        "基于双向跨尺度注意融合的\n食物图像语义分割专利方案",
+        font_size=26,
+        bold=True,
+    )
+    add_textbox(
+        slide,
+        Inches(0.78),
+        Inches(2.0),
+        Inches(5.8),
+        Inches(0.55),
+        "组会汇报 | CSDAF Patent Concept",
+        font_size=16,
+        color=PALETTE["accent_dark"],
+    )
+    add_bullets(
+        slide,
+        Inches(0.8),
+        Inches(2.7),
+        Inches(5.5),
+        Inches(2.0),
+        [
+            "面向食物图像分割中的菜品粘连、边界模糊和相似食材混淆",
+            "核心模块: 语义引导细节的空间注意 + 细节约束语义的通道注意",
+            "当前仓库已有训练日志、测试指标和可视化结果，可直接支撑一版组会展示",
+        ],
+        font_size=18,
+    )
     add_panel(slide, Inches(7.0), Inches(0.9), Inches(5.6), Inches(5.8), fill_rgb=PALETTE["white"])
     if selected:
         add_image(slide, selected[0], Inches(7.2), Inches(1.1), width=Inches(5.2))
-    add_textbox(slide, Inches(7.25), Inches(6.15), Inches(5.0), Inches(0.28),
-                "示例结果: Original / GT / Prediction / Overlay", font_size=12, color=PALETTE["muted"], align=PP_ALIGN.CENTER)
+    add_textbox(
+        slide,
+        Inches(7.25),
+        Inches(6.15),
+        Inches(5.0),
+        Inches(0.28),
+        "示例结果: Original / GT / Prediction / Overlay",
+        font_size=12,
+        color=PALETTE["muted"],
+        align=PP_ALIGN.CENTER,
+    )
     add_footer(slide, "Source: champion_csdaf_best.pth + predict_visualize outputs")
 
     # Slide 2
@@ -300,20 +406,50 @@ def build_presentation():
     add_bg(slide)
     add_section_title(slide, "1. 为什么这件专利值得做", "技术问题来自食物场景，而不是泛化分割任务")
     add_panel(slide, Inches(0.6), Inches(1.45), Inches(5.8), Inches(5.15))
-    add_bullets(slide, Inches(0.9), Inches(1.82), Inches(5.15), Inches(3.9), [
-        "相邻菜品边界粘连，简单拼接式多尺度融合容易把两道菜并成一块。",
-        "低层特征保留纹理，但易被餐盘、背景和油渍噪声带偏。",
-        "高层特征语义强，但空间分辨率低，常在边缘和细粒度食材上失真。",
-        "食物图像更强调边界质量和相似食材的区分，不只是整体 mIoU。"
-    ], font_size=20)
-    add_metric_card(slide, Inches(0.95), Inches(5.52), Inches(1.45), Inches(0.92), "关键场景", "3 类", "粘连 / 模糊 / 相似纹理")
-    add_metric_card(slide, Inches(2.55), Inches(5.52), Inches(1.45), Inches(0.92), "模块目标", "双向", "语义与细节互相约束")
-    add_metric_card(slide, Inches(4.15), Inches(5.52), Inches(1.45), Inches(0.92), "专利抓手", "结构化", "单元边界清晰，便于权利要求")
+    add_bullets(
+        slide,
+        Inches(0.9),
+        Inches(1.82),
+        Inches(5.15),
+        Inches(3.9),
+        [
+            "相邻菜品边界粘连，简单拼接式多尺度融合容易把两道菜并成一块。",
+            "低层特征保留纹理，但易被餐盘、背景和油渍噪声带偏。",
+            "高层特征语义强，但空间分辨率低，常在边缘和细粒度食材上失真。",
+            "食物图像更强调边界质量和相似食材的区分，不只是整体 mIoU。",
+        ],
+        font_size=20,
+    )
+    add_metric_card(
+        slide, Inches(0.95), Inches(5.52), Inches(1.45), Inches(0.92), "关键场景", "3 类", "粘连 / 模糊 / 相似纹理"
+    )
+    add_metric_card(
+        slide, Inches(2.55), Inches(5.52), Inches(1.45), Inches(0.92), "模块目标", "双向", "语义与细节互相约束"
+    )
+    add_metric_card(
+        slide,
+        Inches(4.15),
+        Inches(5.52),
+        Inches(1.45),
+        Inches(0.92),
+        "专利抓手",
+        "结构化",
+        "单元边界清晰，便于权利要求",
+    )
     add_panel(slide, Inches(6.75), Inches(1.45), Inches(5.95), Inches(5.15), fill_rgb=PALETTE["white"])
     if len(selected) > 1:
         add_image(slide, selected[1], Inches(7.05), Inches(1.8), width=Inches(5.35))
-    add_textbox(slide, Inches(7.05), Inches(5.95), Inches(5.35), Inches(0.38),
-                "当前目录中的 CSDAF 推理可视化，可直接作为组会案例页素材。", font_size=13, color=PALETTE["muted"], align=PP_ALIGN.CENTER)
+    add_textbox(
+        slide,
+        Inches(7.05),
+        Inches(5.95),
+        Inches(5.35),
+        Inches(0.38),
+        "当前目录中的 CSDAF 推理可视化，可直接作为组会案例页素材。",
+        font_size=13,
+        color=PALETTE["muted"],
+        align=PP_ALIGN.CENTER,
+    )
     add_footer(slide)
 
     # Slide 3
@@ -324,8 +460,16 @@ def build_presentation():
     add_image(slide, val_chart, Inches(0.9), Inches(1.72), width=Inches(5.5))
     add_panel(slide, Inches(6.82), Inches(1.4), Inches(5.85), Inches(4.55), fill_rgb=PALETTE["white"])
     add_image(slide, test_chart, Inches(7.08), Inches(1.72), width=Inches(5.35))
-    add_textbox(slide, Inches(0.9), Inches(6.02), Inches(11.8), Inches(0.58),
-                "结论: CSDAF 不是仓库里最高精度模型，但它的模块边界最清楚，适合写成“非对称双向跨尺度注意融合”的专利方案。", font_size=18, color=PALETTE["accent_dark"])
+    add_textbox(
+        slide,
+        Inches(0.9),
+        Inches(6.02),
+        Inches(11.8),
+        Inches(0.58),
+        "结论: CSDAF 不是仓库里最高精度模型，但它的模块边界最清楚，适合写成“非对称双向跨尺度注意融合”的专利方案。",
+        font_size=18,
+        color=PALETTE["accent_dark"],
+    )
     add_footer(slide, "Data: model_performance_summary.csv + champion_csdaf_training.log + test evaluation")
 
     # Slide 4
@@ -340,19 +484,66 @@ def build_presentation():
     for idx, (title, body) in enumerate(cards):
         left = Inches(0.75 + idx * 4.15)
         add_panel(slide, left, Inches(1.95), Inches(3.55), Inches(3.35), fill_rgb=PALETTE["white"])
-        badge = slide.shapes.add_shape(MSO_AUTO_SHAPE_TYPE.OVAL, left + Inches(0.18), Inches(2.15), Inches(0.52), Inches(0.52))
+        badge = slide.shapes.add_shape(
+            MSO_AUTO_SHAPE_TYPE.OVAL, left + Inches(0.18), Inches(2.15), Inches(0.52), Inches(0.52)
+        )
         badge.fill.solid()
         badge.fill.fore_color.rgb = PALETTE["accent"]
         badge.line.fill.background()
-        add_textbox(slide, left + Inches(0.34), Inches(2.26), Inches(0.2), Inches(0.2),
-                    chr(ord("A") + idx), font_size=15, bold=True, color=PALETTE["white"], align=PP_ALIGN.CENTER)
-        add_textbox(slide, left + Inches(0.82), Inches(2.12), Inches(2.3), Inches(0.35),
-                    title, font_size=20, bold=True, color=PALETTE["accent_dark"])
-        add_textbox(slide, left + Inches(0.24), Inches(2.72), Inches(3.02), Inches(1.5),
-                    body, font_size=18, color=PALETTE["text"])
-    add_panel(slide, Inches(0.78), Inches(5.65), Inches(11.9), Inches(0.76), fill_rgb=PALETTE["accent_soft"], line_rgb=PALETTE["accent_soft"])
-    add_textbox(slide, Inches(1.0), Inches(5.88), Inches(11.3), Inches(0.28),
-                "关键表述: “低到高的空间引导 + 高到低的通道约束 + 食物场景中的边界/混淆问题”。", font_size=17, bold=True, color=PALETTE["accent_dark"], align=PP_ALIGN.CENTER)
+        add_textbox(
+            slide,
+            left + Inches(0.34),
+            Inches(2.26),
+            Inches(0.2),
+            Inches(0.2),
+            chr(ord("A") + idx),
+            font_size=15,
+            bold=True,
+            color=PALETTE["white"],
+            align=PP_ALIGN.CENTER,
+        )
+        add_textbox(
+            slide,
+            left + Inches(0.82),
+            Inches(2.12),
+            Inches(2.3),
+            Inches(0.35),
+            title,
+            font_size=20,
+            bold=True,
+            color=PALETTE["accent_dark"],
+        )
+        add_textbox(
+            slide,
+            left + Inches(0.24),
+            Inches(2.72),
+            Inches(3.02),
+            Inches(1.5),
+            body,
+            font_size=18,
+            color=PALETTE["text"],
+        )
+    add_panel(
+        slide,
+        Inches(0.78),
+        Inches(5.65),
+        Inches(11.9),
+        Inches(0.76),
+        fill_rgb=PALETTE["accent_soft"],
+        line_rgb=PALETTE["accent_soft"],
+    )
+    add_textbox(
+        slide,
+        Inches(1.0),
+        Inches(5.88),
+        Inches(11.3),
+        Inches(0.28),
+        "关键表述: “低到高的空间引导 + 高到低的通道约束 + 食物场景中的边界/混淆问题”。",
+        font_size=17,
+        bold=True,
+        color=PALETTE["accent_dark"],
+        align=PP_ALIGN.CENTER,
+    )
     add_footer(slide)
 
     # Slide 5
@@ -362,18 +553,42 @@ def build_presentation():
     add_panel(slide, Inches(0.62), Inches(1.35), Inches(7.35), Inches(5.65), fill_rgb=PALETTE["white"])
     add_architecture_flow(slide)
     add_panel(slide, Inches(8.15), Inches(1.35), Inches(4.55), Inches(5.65), fill_rgb=PALETTE["white"])
-    add_textbox(slide, Inches(8.45), Inches(1.7), Inches(3.9), Inches(0.35),
-                "关键公式", font_size=22, bold=True, color=PALETTE["accent_dark"])
-    add_textbox(slide, Inches(8.48), Inches(2.2), Inches(3.8), Inches(3.8),
-                "E_l = G(F_l)\n"
-                "A_s = σ(S(Up(E_l)))\n"
-                "F_h' = F_h ⊙ A_s\n\n"
-                "A_c = σ(W₂δ(W₁GAP(φ_h(F_h))))\n"
-                "F_l' = Up(E_l) ⊙ A_c\n\n"
-                "F_f = ψ([F_h', F_l'])",
-                font_size=20, color=PALETTE["text"])
-    add_textbox(slide, Inches(8.48), Inches(5.92), Inches(3.75), Inches(0.55),
-                "实现含义: 先语义引导定位，再细节反向过滤语义，最后统一融合解码。", font_size=14, color=PALETTE["muted"])
+    add_textbox(
+        slide,
+        Inches(8.45),
+        Inches(1.7),
+        Inches(3.9),
+        Inches(0.35),
+        "关键公式",
+        font_size=22,
+        bold=True,
+        color=PALETTE["accent_dark"],
+    )
+    add_textbox(
+        slide,
+        Inches(8.48),
+        Inches(2.2),
+        Inches(3.8),
+        Inches(3.8),
+        "E_l = G(F_l)\n"
+        "A_s = σ(S(Up(E_l)))\n"
+        "F_h' = F_h ⊙ A_s\n\n"
+        "A_c = σ(W₂δ(W₁GAP(φ_h(F_h))))\n"
+        "F_l' = Up(E_l) ⊙ A_c\n\n"
+        "F_f = ψ([F_h', F_l'])",
+        font_size=20,
+        color=PALETTE["text"],
+    )
+    add_textbox(
+        slide,
+        Inches(8.48),
+        Inches(5.92),
+        Inches(3.75),
+        Inches(0.55),
+        "实现含义: 先语义引导定位，再细节反向过滤语义，最后统一融合解码。",
+        font_size=14,
+        color=PALETTE["muted"],
+    )
     add_footer(slide, "Code: champion_model_csdaf/model.py")
 
     # Slide 6
@@ -384,21 +599,59 @@ def build_presentation():
     col_x = [0.95, 3.55, 6.45, 9.4]
     headers = ["方案类型", "特征交互方式", "注意力位置", "对食物场景的意义"]
     for x, header in zip(col_x, headers):
-        add_textbox(slide, Inches(x), Inches(1.82), Inches(2.25), Inches(0.3),
-                    header, font_size=16, bold=True, color=PALETTE["accent_dark"], align=PP_ALIGN.CENTER)
+        add_textbox(
+            slide,
+            Inches(x),
+            Inches(1.82),
+            Inches(2.25),
+            Inches(0.3),
+            header,
+            font_size=16,
+            bold=True,
+            color=PALETTE["accent_dark"],
+            align=PP_ALIGN.CENTER,
+        )
     rows = [
         ("FPN / DeepLab 类", "多尺度聚合，多为单向", "以解码端为主", "能提精度，但难解释边界粘连为什么改善"),
         ("CBAM / 同尺度注意", "同一特征图内部增强", "空间和通道都在单尺度内", "对跨层语义-细节错位处理不足"),
-        ("本专利 CSDAF", "高低分辨率间双向耦合", "低→高做空间注意，高→低做通道注意", "直接对准菜品边界、相似食材和背景干扰问题"),
+        (
+            "本专利 CSDAF",
+            "高低分辨率间双向耦合",
+            "低→高做空间注意，高→低做通道注意",
+            "直接对准菜品边界、相似食材和背景干扰问题",
+        ),
     ]
     y = 2.35
     for idx, row in enumerate(rows):
         fill = PALETTE["accent_soft"] if idx == 2 else PALETTE["bg"]
         add_panel(slide, Inches(0.92), Inches(y), Inches(11.6), Inches(1.0), fill_rgb=fill)
-        add_textbox(slide, Inches(1.02), Inches(y + 0.18), Inches(2.0), Inches(0.5), row[0], font_size=16, bold=True, color=PALETTE["text"])
-        add_textbox(slide, Inches(3.35), Inches(y + 0.18), Inches(2.5), Inches(0.5), row[1], font_size=15, color=PALETTE["text"])
-        add_textbox(slide, Inches(6.2), Inches(y + 0.18), Inches(2.6), Inches(0.5), row[2], font_size=15, color=PALETTE["text"])
-        add_textbox(slide, Inches(9.08), Inches(y + 0.12), Inches(3.1), Inches(0.62), row[3], font_size=14, color=PALETTE["text"])
+        add_textbox(
+            slide,
+            Inches(1.02),
+            Inches(y + 0.18),
+            Inches(2.0),
+            Inches(0.5),
+            row[0],
+            font_size=16,
+            bold=True,
+            color=PALETTE["text"],
+        )
+        add_textbox(
+            slide, Inches(3.35), Inches(y + 0.18), Inches(2.5), Inches(0.5), row[1], font_size=15, color=PALETTE["text"]
+        )
+        add_textbox(
+            slide, Inches(6.2), Inches(y + 0.18), Inches(2.6), Inches(0.5), row[2], font_size=15, color=PALETTE["text"]
+        )
+        add_textbox(
+            slide,
+            Inches(9.08),
+            Inches(y + 0.12),
+            Inches(3.1),
+            Inches(0.62),
+            row[3],
+            font_size=14,
+            color=PALETTE["text"],
+        )
         y += 1.17
     add_footer(slide)
 
@@ -409,22 +662,81 @@ def build_presentation():
     add_panel(slide, Inches(0.72), Inches(1.52), Inches(12.0), Inches(4.95), fill_rgb=PALETTE["white"])
     headers = [("Experiment", 0.95), ("Architecture", 2.7), ("Val mIoU", 7.15), ("Test mIoU", 9.05)]
     for text, x in headers:
-        add_textbox(slide, Inches(x), Inches(1.78), Inches(1.65 if "mIoU" in text else 3.8), Inches(0.3),
-                    text, font_size=16, bold=True, color=PALETTE["accent_dark"])
+        add_textbox(
+            slide,
+            Inches(x),
+            Inches(1.78),
+            Inches(1.65 if "mIoU" in text else 3.8),
+            Inches(0.3),
+            text,
+            font_size=16,
+            bold=True,
+            color=PALETTE["accent_dark"],
+        )
     row_top = 2.2
     for idx, row in enumerate(RESULT_TABLE):
         fill = PALETTE["accent_soft"] if row[0] == "CSDAF" else PALETTE["bg"]
         add_panel(slide, Inches(0.92), Inches(row_top), Inches(11.6), Inches(0.85), fill_rgb=fill)
-        add_textbox(slide, Inches(1.02), Inches(row_top + 0.18), Inches(1.45), Inches(0.3), row[0], font_size=15, bold=(row[0] == "CSDAF"))
+        add_textbox(
+            slide,
+            Inches(1.02),
+            Inches(row_top + 0.18),
+            Inches(1.45),
+            Inches(0.3),
+            row[0],
+            font_size=15,
+            bold=(row[0] == "CSDAF"),
+        )
         add_textbox(slide, Inches(2.75), Inches(row_top + 0.12), Inches(4.2), Inches(0.42), row[1], font_size=14)
-        add_textbox(slide, Inches(7.25), Inches(row_top + 0.18), Inches(1.2), Inches(0.3), row[2], font_size=16, bold=True, color=PALETTE["accent_dark"] if row[0] == "CSDAF" else PALETTE["text"])
-        add_textbox(slide, Inches(9.15), Inches(row_top + 0.18), Inches(1.2), Inches(0.3), row[3], font_size=16, bold=True, color=PALETTE["accent_dark"] if row[0] == "CSDAF" else PALETTE["text"])
+        add_textbox(
+            slide,
+            Inches(7.25),
+            Inches(row_top + 0.18),
+            Inches(1.2),
+            Inches(0.3),
+            row[2],
+            font_size=16,
+            bold=True,
+            color=PALETTE["accent_dark"] if row[0] == "CSDAF" else PALETTE["text"],
+        )
+        add_textbox(
+            slide,
+            Inches(9.15),
+            Inches(row_top + 0.18),
+            Inches(1.2),
+            Inches(0.3),
+            row[3],
+            font_size=16,
+            bold=True,
+            color=PALETTE["accent_dark"] if row[0] == "CSDAF" else PALETTE["text"],
+        )
         row_top += 0.98
-    add_metric_card(slide, Inches(1.05), Inches(5.82), Inches(2.05), Inches(0.95), "CSDAF vs baseline", "+0.1691", "validation mIoU 增益")
-    add_metric_card(slide, Inches(3.35), Inches(5.82), Inches(2.05), Inches(0.95), "CSDAF test", "0.4584", "本次重新评估得到")
-    add_metric_card(slide, Inches(5.65), Inches(5.82), Inches(2.05), Inches(0.95), "mAcc / aAcc", "0.5565 / 0.6958", "test 集")
-    add_textbox(slide, Inches(8.15), Inches(5.95), Inches(4.15), Inches(0.55),
-                "解读: 精度并非仓库第一，但结构创新清晰，适合做专利主案，性能足够支撑技术效果。", font_size=14, color=PALETTE["muted"])
+    add_metric_card(
+        slide,
+        Inches(1.05),
+        Inches(5.82),
+        Inches(2.05),
+        Inches(0.95),
+        "CSDAF vs baseline",
+        "+0.1691",
+        "validation mIoU 增益",
+    )
+    add_metric_card(
+        slide, Inches(3.35), Inches(5.82), Inches(2.05), Inches(0.95), "CSDAF test", "0.4584", "本次重新评估得到"
+    )
+    add_metric_card(
+        slide, Inches(5.65), Inches(5.82), Inches(2.05), Inches(0.95), "mAcc / aAcc", "0.5565 / 0.6958", "test 集"
+    )
+    add_textbox(
+        slide,
+        Inches(8.15),
+        Inches(5.95),
+        Inches(4.15),
+        Inches(0.55),
+        "解读: 精度并非仓库第一，但结构创新清晰，适合做专利主案，性能足够支撑技术效果。",
+        font_size=14,
+        color=PALETTE["muted"],
+    )
     add_footer(slide, "Data: model_performance_summary.csv + champion_csdaf_training.log + evaluate(test)")
 
     # Slide 8
@@ -440,23 +752,61 @@ def build_presentation():
     add_bg(slide)
     add_section_title(slide, "8. 结论与下一步", "组会建议: 先按专利主线推进，再补同骨干消融加强授权把握")
     add_panel(slide, Inches(0.75), Inches(1.6), Inches(5.75), Inches(4.8), fill_rgb=PALETTE["white"])
-    add_bullets(slide, Inches(1.0), Inches(2.0), Inches(5.1), Inches(3.8), [
-        "当前版本已经能讲清楚技术问题、结构创新和已有实验支撑。",
-        "专利主表述建议锁定“低到高空间引导 + 高到低通道约束”。",
-        "建议后续补同骨干 no_csdaf / spatial_only / channel_only / full 四组消融。"
-    ], font_size=20)
+    add_bullets(
+        slide,
+        Inches(1.0),
+        Inches(2.0),
+        Inches(5.1),
+        Inches(3.8),
+        [
+            "当前版本已经能讲清楚技术问题、结构创新和已有实验支撑。",
+            "专利主表述建议锁定“低到高空间引导 + 高到低通道约束”。",
+            "建议后续补同骨干 no_csdaf / spatial_only / channel_only / full 四组消融。",
+        ],
+        font_size=20,
+    )
     add_panel(slide, Inches(6.75), Inches(1.6), Inches(5.75), Inches(4.8), fill_rgb=PALETTE["white"])
-    add_textbox(slide, Inches(7.05), Inches(1.95), Inches(2.3), Inches(0.35),
-                "交付物", font_size=21, bold=True, color=PALETTE["accent_dark"])
-    add_bullets(slide, Inches(7.0), Inches(2.45), Inches(5.0), Inches(2.8), [
-        "专利交底书初稿",
-        "权利要求框架和流程图 prompt",
-        "当前 PPT 与可视化图",
-        "后续可补: 消融实验表和边界指标"
-    ], font_size=18)
-    add_panel(slide, Inches(7.05), Inches(5.35), Inches(5.0), Inches(0.72), fill_rgb=PALETTE["accent_soft"], line_rgb=PALETTE["accent_soft"])
-    add_textbox(slide, Inches(7.2), Inches(5.56), Inches(4.7), Inches(0.26),
-                "建议结论: 作为专利方向可报，重点在“结构区分度”而不是冲榜。", font_size=15, bold=True, color=PALETTE["accent_dark"], align=PP_ALIGN.CENTER)
+    add_textbox(
+        slide,
+        Inches(7.05),
+        Inches(1.95),
+        Inches(2.3),
+        Inches(0.35),
+        "交付物",
+        font_size=21,
+        bold=True,
+        color=PALETTE["accent_dark"],
+    )
+    add_bullets(
+        slide,
+        Inches(7.0),
+        Inches(2.45),
+        Inches(5.0),
+        Inches(2.8),
+        ["专利交底书初稿", "权利要求框架和流程图 prompt", "当前 PPT 与可视化图", "后续可补: 消融实验表和边界指标"],
+        font_size=18,
+    )
+    add_panel(
+        slide,
+        Inches(7.05),
+        Inches(5.35),
+        Inches(5.0),
+        Inches(0.72),
+        fill_rgb=PALETTE["accent_soft"],
+        line_rgb=PALETTE["accent_soft"],
+    )
+    add_textbox(
+        slide,
+        Inches(7.2),
+        Inches(5.56),
+        Inches(4.7),
+        Inches(0.26),
+        "建议结论: 作为专利方向可报，重点在“结构区分度”而不是冲榜。",
+        font_size=15,
+        bold=True,
+        color=PALETTE["accent_dark"],
+        align=PP_ALIGN.CENTER,
+    )
     add_footer(slide)
 
     prs.save(PPT_PATH)
