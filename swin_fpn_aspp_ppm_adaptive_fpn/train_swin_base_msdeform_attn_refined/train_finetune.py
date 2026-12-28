@@ -2,31 +2,32 @@ import warnings
 
 warnings.filterwarnings("ignore", category=UserWarning)
 
+import logging
 import os
 import random
+import uuid
+
 import numpy as np
 import torch
 import torch.distributed as dist
 import torch.multiprocessing as mp
+import yaml
 from torch import nn
+from torch.amp import GradScaler, autocast
 from torch.nn.parallel import DistributedDataParallel as DDP
+from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader, DistributedSampler
 from tqdm import tqdm
-from torch.amp import autocast, GradScaler
-from torch.optim.lr_scheduler import CosineAnnealingLR
-import logging
-import yaml
-import uuid
 
-from .model import SwinFPNASPPPPM
 from .dataset import (
     SemanticFoodSegDataset,
+    collate_fn,
+    collate_fn_cutmix,
     get_train_transforms,
     get_val_transforms,
-    collate_fn_cutmix,
-    collate_fn,
 )
-from .loss import SegmentationLoss, BinaryDiceLoss
+from .loss import BinaryDiceLoss, SegmentationLoss
+from .model import SwinFPNASPPPPM
 
 
 def seed_everything(seed: int = 42):
@@ -201,7 +202,9 @@ def run_training_ddp(rank, world_size, config, train_dataset, val_dataset):
             if log_file:
                 os.makedirs(os.path.dirname(log_file), exist_ok=True)
                 handlers.insert(0, logging.FileHandler(log_file))
-            logging.basicConfig(level=logging.INFO, format=f"%(asctime)s - RANK:{rank} - %(levelname)s - %(message)s", handlers=handlers)
+            logging.basicConfig(
+                level=logging.INFO, format=f"%(asctime)s - RANK:{rank} - %(levelname)s - %(message)s", handlers=handlers
+            )
 
     setup(rank, world_size, config.get("base_port", 12365))
     device = f"cuda:{rank}"
@@ -283,11 +286,11 @@ def run_training_ddp(rank, world_size, config, train_dataset, val_dataset):
                     logging.info(f"✨ New best model saved with mIoU: {best_miou:.4f}")
             else:
                 epochs_no_improve += 1
-                logging.info(
-                    f"Epochs without improvement: {epochs_no_improve}/{config['early_stop_patience']}"
-                )
+                logging.info(f"Epochs without improvement: {epochs_no_improve}/{config['early_stop_patience']}")
         if dist.is_initialized():
-            stop_tensor = torch.tensor([epochs_no_improve >= config["early_stop_patience"]], device=device, dtype=torch.uint8)
+            stop_tensor = torch.tensor(
+                [epochs_no_improve >= config["early_stop_patience"]], device=device, dtype=torch.uint8
+            )
             dist.broadcast(stop_tensor, src=0)
             if stop_tensor.item():
                 break
@@ -369,9 +372,7 @@ def run_training_single(config, train_dataset, val_dataset, device):
                 logging.info(f"✨ New best model saved with mIoU: {best_miou:.4f}")
         else:
             epochs_no_improve += 1
-            logging.info(
-                f"Epochs without improvement: {epochs_no_improve}/{config['early_stop_patience']}"
-            )
+            logging.info(f"Epochs without improvement: {epochs_no_improve}/{config['early_stop_patience']}")
 
         if epochs_no_improve >= config["early_stop_patience"]:
             logging.info(f"Early stopping triggered after {epoch} epochs.")
@@ -390,7 +391,7 @@ def run_trial(config):
     available_gpus = torch.cuda.device_count()
     use_ddp = config.get("use_ddp", False) and available_gpus > 1
 
-    with open("data.yaml", "r") as f:
+    with open("data.yaml") as f:
         data_config = yaml.safe_load(f)
     config["data_config"] = data_config
 
@@ -428,7 +429,7 @@ def run_trial(config):
                 join=True,
             )
             try:
-                with open(result_file, "r") as f:
+                with open(result_file) as f:
                     best_miou = float(f.read())
             except (FileNotFoundError, ValueError):
                 best_miou = 0.0

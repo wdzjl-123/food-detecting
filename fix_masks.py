@@ -1,5 +1,7 @@
-import cv2
 import os
+
+import cv2
+
 
 def fix_mask_orientation(mask_path):
     """Reads a mask, rotates its dimensions, and saves it back."""
@@ -35,16 +37,17 @@ def fix_mask_orientation(mask_path):
     except Exception as e:
         print(f"[ERROR] Could not process file {mask_path}: {e}")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     # List of problematic mask files identified by check_dataset.py
     # Using absolute paths for clarity
-    BASE_DIR = '/home/ps/深度学习/ultralytics/datasets/FoodSeg103_final_split'
-    
+    BASE_DIR = "/home/ps/深度学习/ultralytics/datasets/FoodSeg103_final_split"
+
     problem_masks = [
-        os.path.join(BASE_DIR, 'train/masks/train_00273.png'),
-        os.path.join(BASE_DIR, 'train/masks/train_00991.png'),
-        os.path.join(BASE_DIR, 'val/masks/val_00186.png'),
-        os.path.join(BASE_DIR, 'val/masks/val_00806.png'),
+        os.path.join(BASE_DIR, "train/masks/train_00273.png"),
+        os.path.join(BASE_DIR, "train/masks/train_00991.png"),
+        os.path.join(BASE_DIR, "val/masks/val_00186.png"),
+        os.path.join(BASE_DIR, "val/masks/val_00806.png"),
     ]
 
     print("--- Starting Mask Correction Process ---")
