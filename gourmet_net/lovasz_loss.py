@@ -1,26 +1,23 @@
-
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
+from torch import nn
+
 
 def lovasz_grad(gt_sorted):
-    """
-    Computes gradient of the Lovasz extension w.r.t sorted errors
-    See Alg. 1 in paper
+    """Computes gradient of the Lovasz extension w.r.t sorted errors See Alg. 1 in paper.
     """
     p = len(gt_sorted)
     gts = gt_sorted.sum()
     intersection = gts - gt_sorted.float().cumsum(0)
     union = gts + (1 - gt_sorted).float().cumsum(0)
-    jaccard = 1. - intersection / union
-    if p > 1: # cover 1-pixel case
+    jaccard = 1.0 - intersection / union
+    if p > 1:  # cover 1-pixel case
         jaccard[1:p] = jaccard[1:p] - jaccard[0:-1]
     return jaccard
 
-def iou_binary(preds, labels, EMPTY=1., ignore=None, per_image=True):
-    """
-    IoU for foreground class
-    binary: 1 foreground, 0 background
+
+def iou_binary(preds, labels, EMPTY=1.0, ignore=None, per_image=True):
+    """IoU for foreground class binary: 1 foreground, 0 background.
     """
     if not per_image:
         preds, labels = (preds,), (labels,)
@@ -35,33 +32,31 @@ def iou_binary(preds, labels, EMPTY=1., ignore=None, per_image=True):
         ious.append(iou)
     return mean(ious)
 
+
 def lovasz_hinge(logits, labels, per_image=True, ignore=None):
-    """
-    Binary Lovasz hinge loss
-      logits: [B, H, W] Variable, logits at each pixel (between -\infty and +\infty)
-      labels: [B, H, W] Tensor, binary ground truth masks (0 or 1)
-      per_image: compute the loss per image instead of per batch
-      ignore: void class id
+    r"""Binary Lovasz hinge loss logits: [B, H, W] Variable, logits at each pixel (between -\infty and +\infty) labels:
+    [B, H, W] Tensor, binary ground truth masks (0 or 1) per_image: compute the loss per image instead of per batch
+    ignore: void class id.
     """
     if per_image:
-        loss = mean(lovasz_hinge_flat(*flatten_binary_scores(log.unsqueeze(0), lab.unsqueeze(0), ignore))
-                          for log, lab in zip(logits, labels))
+        loss = mean(
+            lovasz_hinge_flat(*flatten_binary_scores(log.unsqueeze(0), lab.unsqueeze(0), ignore))
+            for log, lab in zip(logits, labels)
+        )
     else:
         loss = lovasz_hinge_flat(*flatten_binary_scores(logits, labels, ignore))
     return loss
 
+
 def lovasz_hinge_flat(logits, labels):
-    """
-    Binary Lovasz hinge loss
-      logits: [P] Variable, logits at each pixel (between -\infty and +\infty)
-      labels: [P] Tensor, binary ground truth masks (0 or 1)
-      ignore: void class id
+    r"""Binary Lovasz hinge loss logits: [P] Variable, logits at each pixel (between -\infty and +\infty) labels: [P]
+    Tensor, binary ground truth masks (0 or 1) ignore: void class id.
     """
     if len(labels) == 0:
         # only void pixels, the gradients should be 0
-        return logits.sum() * 0.
-    signs = 2. * labels.float() - 1.
-    errors = (1. - logits * signs)
+        return logits.sum() * 0.0
+    signs = 2.0 * labels.float() - 1.0
+    errors = 1.0 - logits * signs
     errors_sorted, perm = torch.sort(errors, dim=0, descending=True)
     perm = perm.data
     gt_sorted = labels[perm]
@@ -69,75 +64,71 @@ def lovasz_hinge_flat(logits, labels):
     loss = torch.dot(F.relu(errors_sorted), grad)
     return loss
 
+
 def flatten_binary_scores(scores, labels, ignore=None):
-    """
-    Flattens predictions in the batch
-    """
+    """Flattens predictions in the batch."""
     scores = scores.view(-1)
     labels = labels.view(-1)
     if ignore is not None:
-        mask = (labels != ignore)
+        mask = labels != ignore
         scores = scores[mask]
         labels = labels[mask]
     return scores, labels
 
+
 class LovaszSoftmax(nn.Module):
-    def __init__(self, classes='present', per_image=False, ignore=None):
-        super(LovaszSoftmax, self).__init__()
+    def __init__(self, classes="present", per_image=False, ignore=None):
+        super().__init__()
         self.classes = classes
         self.per_image = per_image
         self.ignore = ignore
 
     def forward(self, probas, labels):
-        """
-        Multi-class Lovasz-Softmax loss
-          probas: [B, C, H, W] Variable, class probabilities at each pixel (between 0 and 1)
-          labels: [B, H, W] Tensor, ground truth labels (between 0 and C - 1)
-          classes: 'all' for all, 'present' for classes present in labels, or a list of classes to average.
-          per_image: compute the loss per image instead of per batch
-          ignore: void class id
+        """Multi-class Lovasz-Softmax loss probas: [B, C, H, W] Variable, class probabilities at each pixel (between 0
+        and 1) labels: [B, H, W] Tensor, ground truth labels (between 0 and C - 1) classes: 'all' for all, 'present' for
+        classes present in labels, or a list of classes to average. per_image: compute the loss per image instead of per
+        batch ignore: void class id.
         """
         return lovasz_softmax(probas, labels, self.classes, self.per_image, self.ignore)
 
-def lovasz_softmax(probas, labels, classes='present', per_image=False, ignore=None):
-    """
-    Multi-class Lovasz-Softmax loss
-      probas: [B, C, H, W] Variable, class probabilities at each pixel (between 0 and 1)
-      labels: [B, H, W] Tensor, ground truth labels (between 0 and C - 1)
-      classes: 'all' for all, 'present' for classes present in labels, or a list of classes to average.
-      per_image: compute the loss per image instead of per batch
-      ignore: void class id
+
+def lovasz_softmax(probas, labels, classes="present", per_image=False, ignore=None):
+    """Multi-class Lovasz-Softmax loss probas: [B, C, H, W] Variable, class probabilities at each pixel (between 0 and
+    1) labels: [B, H, W] Tensor, ground truth labels (between 0 and C - 1) classes: 'all' for all, 'present' for classes
+    present in labels, or a list of classes to average. per_image: compute the loss per image instead of per batch
+    ignore: void class id.
     """
     if per_image:
-        loss = mean(lovasz_softmax_flat(*flatten_probas(prob.unsqueeze(0), lab.unsqueeze(0), ignore), classes=classes)
-                          for prob, lab in zip(probas, labels))
+        loss = mean(
+            lovasz_softmax_flat(*flatten_probas(prob.unsqueeze(0), lab.unsqueeze(0), ignore), classes=classes)
+            for prob, lab in zip(probas, labels)
+        )
     else:
         loss = lovasz_softmax_flat(*flatten_probas(probas, labels, ignore), classes=classes)
     return loss
 
-def lovasz_softmax_flat(probas, labels, classes='present'):
-    """
-    Multi-class Lovasz-Softmax loss
-      probas: [P, C] Variable, class probabilities at each pixel (between 0 and 1)
-      labels: [P] Tensor, ground truth labels (between 0 and C - 1)
-      classes: 'all' for all, 'present' for classes present in labels, or a list of classes to average.
+
+def lovasz_softmax_flat(probas, labels, classes="present"):
+    """Multi-class Lovasz-Softmax loss probas: [P, C] Variable, class probabilities at each pixel (between 0 and 1)
+    labels: [P] Tensor, ground truth labels (between 0 and C - 1) classes: 'all' for all, 'present' for classes present
+    in labels, or a list of classes to average.
     """
     if probas.numel() == 0:
         # only void pixels, the gradients should be 0
-        return probas * 0.
+        return probas * 0.0
     C = probas.size(1)
     losses = []
-    class_to_sum = list(range(C)) if classes in ['all', 'present'] else classes
-    if classes == 'present':
+    class_to_sum = list(range(C)) if classes in ["all", "present"] else classes
+    if classes == "present":
         present = labels.unique()
         class_to_sum = [c for c in class_to_sum if c in present]
     for c in class_to_sum:
-        fg = (labels == c).float() # foreground for class c
-        if (fg.sum() == 0):
+        fg = (labels == c).float()  # foreground for class c
+        if fg.sum() == 0:
             continue
         if C == 1:
             if len(classes) > 1:
-                raise ValueError('Sigmoid output possible only with 1 class')
+                raise ValueError("Sigmoid output possible only with 1 class")
             class_pred = probas[:, 0]
         else:
             class_pred = probas[:, c]
@@ -148,41 +139,39 @@ def lovasz_softmax_flat(probas, labels, classes='present'):
         losses.append(torch.dot(errors_sorted, lovasz_grad(fg_sorted)))
     return mean(losses)
 
+
 def flatten_probas(probas, labels, ignore=None):
-    """
-    Flattens predictions in the batch
-    """
-    if probas.dim() == 3: # Handle BNC format from DETR-like models
-        B, N, C = probas.size()
+    """Flattens predictions in the batch."""
+    if probas.dim() == 3:  # Handle BNC format from DETR-like models
+        B, _N, C = probas.size()
         probas = probas.contiguous().view(-1, C)
         labels = labels.view(-1)
-    elif probas.dim() == 4: # Handle BCHW format from segmentation models
-        B, C, H, W = probas.size()
+    elif probas.dim() == 4:  # Handle BCHW format from segmentation models
+        _B, C, _H, _W = probas.size()
         probas = probas.permute(0, 2, 3, 1).contiguous().view(-1, C)  # B*H*W, C = P, C
         labels = labels.view(-1)
     else:
         raise ValueError(f"Unsupported probas dimension: {probas.dim()}")
 
     if ignore is not None:
-        mask = (labels != ignore)
+        mask = labels != ignore
         probas = probas[mask]
         labels = labels[mask]
     return probas, labels
 
+
 def xloss(logits, labels, ignore=None):
-    """
-    Cross entropy loss
-    """
+    """Cross entropy loss."""
     return F.cross_entropy(logits, labels, ignore_index=255 if ignore is None else ignore)
+
 
 # --------------------------- HELPER FUNCTIONS ---------------------------
 def isnan(x):
     return x != x
 
+
 def mean(l, ignore_nan=False, empty=0):
-    """
-    nanmean compatible with generators.
-    """
+    """Nanmean compatible with generators."""
     l = iter(l)
     if ignore_nan:
         l = ifilterfalse(isnan, l)
@@ -190,8 +179,8 @@ def mean(l, ignore_nan=False, empty=0):
         n = 1
         acc = next(l)
     except StopIteration:
-        if empty == 'raise':
-            raise ValueError('Empty mean')
+        if empty == "raise":
+            raise ValueError("Empty mean")
         return empty
     for n, v in enumerate(l, 2):
         acc += v

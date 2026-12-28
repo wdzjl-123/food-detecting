@@ -1,9 +1,11 @@
 # models/snake_model.py
-import torch
-import torch.nn as nn
-import torch.nn.functional as F
 import segmentation_models_pytorch as smp
+import torch
+import torch.nn.functional as F
+from torch import nn
+
 from ..utils import masks_to_contours
+
 
 class SnakeConv(nn.Module):
     def __init__(self, state_dim, feature_dim, conv_hidden=128):
@@ -11,11 +13,11 @@ class SnakeConv(nn.Module):
         self.conv = nn.Sequential(
             nn.Conv1d(state_dim + feature_dim, conv_hidden, 1),
             nn.ReLU(),
-            nn.Dropout1d(0.25), # Added Dropout
+            nn.Dropout1d(0.25),  # Added Dropout
             nn.Conv1d(conv_hidden, conv_hidden, 1),
             nn.ReLU(),
-            nn.Dropout1d(0.25), # Added Dropout
-            nn.Conv1d(conv_hidden, 2, 1)
+            nn.Dropout1d(0.25),  # Added Dropout
+            nn.Conv1d(conv_hidden, 2, 1),
         )
 
     def forward(self, contour_points, features):
@@ -33,12 +35,13 @@ class SnakeConv(nn.Module):
         full_features = torch.cat([contour_features, sampled_features], dim=1)
 
         pad_size = 4
-        padded_features = F.pad(full_features, (pad_size, pad_size), mode='circular')
-        
+        padded_features = F.pad(full_features, (pad_size, pad_size), mode="circular")
+
         offsets = self.conv(padded_features)
         offsets = offsets[..., pad_size:-pad_size]
 
         return offsets.permute(0, 2, 1)
+
 
 class UNetSnake(nn.Module):
     def __init__(self, num_points=128, iterations=3):
@@ -49,24 +52,25 @@ class UNetSnake(nn.Module):
             in_channels=3,
             classes=1,
         )
-        
-        self.feature_dim = 32 
+
+        self.feature_dim = 32
         self.snake_conv = SnakeConv(state_dim=2, feature_dim=self.feature_dim)
         self.num_points = num_points
         self.iterations = iterations
-        self.dropout = nn.Dropout2d(0.25) # Added Dropout2d
+        self.dropout = nn.Dropout2d(0.25)  # Added Dropout2d
 
         self.feature_hook = None
+
         def hook_fn(module, input, output):
             self.feature_hook = output
-        
+
         self.unet.decoder.blocks[3].register_forward_hook(hook_fn)
 
     def forward(self, x):
         logits = self.unet(x)
         coarse_mask = torch.sigmoid(logits)
         unet_features = self.feature_hook
-        unet_features = self.dropout(unet_features) # Apply dropout to features
+        unet_features = self.dropout(unet_features)  # Apply dropout to features
 
         with torch.no_grad():
             binary_mask = (coarse_mask > 0.5).float()

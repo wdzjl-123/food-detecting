@@ -1,21 +1,22 @@
 # contour2calorie/train_baseline_unet.py
 import os
-import torch
-import torch.nn as nn
-import torch.nn.functional as F
-from torch.utils.data import Dataset, DataLoader
-import albumentations as A
-from albumentations.pytorch import ToTensorV2
-from tqdm import tqdm
-from PIL import Image
-import numpy as np
-import time
-import segmentation_models_pytorch as smp
-from segmentation_models_pytorch.losses import DiceLoss
 
 # 将项目根目录添加到Python路径中
 import sys
-project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+import time
+
+import albumentations as A
+import numpy as np
+import segmentation_models_pytorch as smp
+import torch
+from albumentations.pytorch import ToTensorV2
+from PIL import Image
+from segmentation_models_pytorch.losses import DiceLoss
+from torch import nn
+from torch.utils.data import DataLoader, Dataset
+from tqdm import tqdm
+
+project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
@@ -33,13 +34,14 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 LEARNING_RATE = 1e-3
 BATCH_SIZE = 128
 NUM_EPOCHS = 500
-ENCODER_NAME = 'efficientnet-b3'
+ENCODER_NAME = "efficientnet-b3"
 IMAGE_SIZE = 256
-MODEL_SAVE_PATH = f"{ENCODER_NAME}_unet_diceloss_warmup_best.pth" # 新的模型保存路径
+MODEL_SAVE_PATH = f"{ENCODER_NAME}_unet_diceloss_warmup_best.pth"  # 新的模型保存路径
 
 # --- 新增: 学习率预热配置 ---
 WARMUP_EPOCHS = 5
 WARMUP_START_LR = 1e-6
+
 
 # =================================================================================
 # 2. 数据集
@@ -56,24 +58,25 @@ class FoodSegDatasetMultiClass(Dataset):
 
     def __getitem__(self, i):
         idx = self.ids[i]
-        img_file = os.path.join(self.images_dir, idx + '.jpg')
-        mask_file = os.path.join(self.masks_dir, idx + '.png')
-        
+        img_file = os.path.join(self.images_dir, idx + ".jpg")
+        mask_file = os.path.join(self.masks_dir, idx + ".png")
+
         img_pil = Image.open(img_file).convert("RGB")
         mask_pil = Image.open(mask_file).convert("L")
-        
+
         if img_pil.size != mask_pil.size:
             mask_pil = mask_pil.resize(img_pil.size, Image.NEAREST)
-            
+
         image = np.array(img_pil)
         mask = np.array(mask_pil)
-        
+
         if self.transform:
             augmented = self.transform(image=image, mask=mask)
-            image = augmented['image']
-            mask = augmented['mask']
-            
+            image = augmented["image"]
+            mask = augmented["mask"]
+
         return image, mask.long()
+
 
 # =================================================================================
 # 3. 损失与指标函数
@@ -82,26 +85,28 @@ def calculate_miou(pred_logits, gt_masks, num_classes):
     pred_masks = torch.argmax(pred_logits, dim=1)
     pred_masks_flat = pred_masks.view(-1)
     gt_masks_flat = gt_masks.view(-1)
-    
+
     iou_per_class = []
     present_classes = torch.unique(gt_masks_flat)
-    
+
     for cls in present_classes:
-        if cls >= num_classes: continue
-        
+        if cls >= num_classes:
+            continue
+
         true_positive = ((pred_masks_flat == cls) & (gt_masks_flat == cls)).sum()
         false_positive = ((pred_masks_flat == cls) & (gt_masks_flat != cls)).sum()
         false_negative = ((pred_masks_flat != cls) & (gt_masks_flat == cls)).sum()
-        
+
         denominator = true_positive + false_positive + false_negative
         if denominator > 0:
             iou = (true_positive.float() / denominator).item()
             iou_per_class.append(iou)
-        
+
     if not iou_per_class:
         return 0.0
 
     return np.mean(iou_per_class)
+
 
 # =================================================================================
 # 4. 训练和验证循环
@@ -121,6 +126,7 @@ def train_one_epoch(loader, model, optimizer, loss_fn, device):
         loop.set_postfix(loss=loss.item())
     return total_loss / len(loader)
 
+
 def validate_one_epoch(loader, model, loss_fn, device, num_classes):
     model.eval()
     loop = tqdm(loader, leave=False, desc="Validating")
@@ -132,34 +138,37 @@ def validate_one_epoch(loader, model, loss_fn, device, num_classes):
             logits_pred = model(images)
             loss = loss_fn(logits_pred, gt_masks)
             total_loss += loss.item()
-            
+
             miou = calculate_miou(logits_pred, gt_masks, num_classes)
             all_miou.append(miou)
-            
+
     avg_miou = np.mean(all_miou)
     avg_loss = total_loss / len(loader)
     return avg_loss, avg_miou
+
 
 # =================================================================================
 # 5. 主函数
 # =================================================================================
 def main():
     torch.backends.cudnn.benchmark = True
-    print(f"--- Starting Training for Baseline UNet with DiceLoss & Warmup ---")
+    print("--- Starting Training for Baseline UNet with DiceLoss & Warmup ---")
     print(f"Device: {DEVICE}, Encoder: {ENCODER_NAME}, Batch Size: {BATCH_SIZE}, LR: {LEARNING_RATE}")
 
-    transform = A.Compose([
-        A.Resize(IMAGE_SIZE, IMAGE_SIZE),
-        A.HorizontalFlip(p=0.5),
-        A.Rotate(limit=20, p=0.5),
-        A.ColorJitter(p=0.3),
-        A.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
-        ToTensorV2(),
-    ])
+    transform = A.Compose(
+        [
+            A.Resize(IMAGE_SIZE, IMAGE_SIZE),
+            A.HorizontalFlip(p=0.5),
+            A.Rotate(limit=20, p=0.5),
+            A.ColorJitter(p=0.3),
+            A.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+            ToTensorV2(),
+        ]
+    )
 
     train_ds = FoodSegDatasetMultiClass(TRAIN_IMG_DIR, TRAIN_MASK_DIR, transform=transform)
     train_loader = DataLoader(train_ds, batch_size=BATCH_SIZE, shuffle=True, num_workers=32, pin_memory=True)
-    
+
     val_ds = FoodSegDatasetMultiClass(VAL_IMG_DIR, VAL_MASK_DIR, transform=transform)
     val_loader = DataLoader(val_ds, batch_size=BATCH_SIZE, shuffle=False, num_workers=32, pin_memory=True)
 
@@ -171,38 +180,38 @@ def main():
     )
 
     if torch.cuda.device_count() > 1:
-      print(f"Let's use {torch.cuda.device_count()} GPUs!")
-      model = nn.DataParallel(model)
+        print(f"Let's use {torch.cuda.device_count()} GPUs!")
+        model = nn.DataParallel(model)
 
     model.to(DEVICE)
-    
-    loss_fn = DiceLoss(mode='multiclass')
+
+    loss_fn = DiceLoss(mode="multiclass")
     optimizer = torch.optim.AdamW(model.parameters(), lr=LEARNING_RATE)
-    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode='max', factor=0.2, patience=10, verbose=True)
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="max", factor=0.2, patience=10, verbose=True)
 
     best_miou = -1.0
-    
+
     for epoch in range(NUM_EPOCHS):
         start_time = time.time()
-        
+
         # --- 关键改动: 实现学习率预热 ---
         if epoch < WARMUP_EPOCHS:
             lr = WARMUP_START_LR + (LEARNING_RATE - WARMUP_START_LR) * (epoch + 1) / WARMUP_EPOCHS
             for param_group in optimizer.param_groups:
-                param_group['lr'] = lr
-        
-        print(f"\n--- Epoch {epoch+1}/{NUM_EPOCHS} ---")
-        
+                param_group["lr"] = lr
+
+        print(f"\n--- Epoch {epoch + 1}/{NUM_EPOCHS} ---")
+
         avg_train_loss = train_one_epoch(train_loader, model, optimizer, loss_fn, DEVICE)
         avg_val_loss, avg_val_miou = validate_one_epoch(val_loader, model, loss_fn, DEVICE, NUM_CLASSES)
-        
+
         # 在预热阶段之后再启动学习率调度器
         if epoch >= WARMUP_EPOCHS:
             scheduler.step(avg_val_miou)
-        
+
         end_time = time.time()
-        
-        print(f"Epoch {epoch+1} Summary (took {end_time - start_time:.2f}s):")
+
+        print(f"Epoch {epoch + 1} Summary (took {end_time - start_time:.2f}s):")
         print(f"  - Losses: Train={avg_train_loss:.4f}, Valid={avg_val_loss:.4f}")
         print(f"  - Validation MIoU: {avg_val_miou:.4f}")
         print(f"  - Current LR: {optimizer.param_groups[0]['lr']:.6f}")
@@ -218,8 +227,9 @@ def main():
     print("\n--- Training Finished ---")
     print(f"Best model saved to '{MODEL_SAVE_PATH}' with MIoU: {best_miou:.4f}")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     if not os.path.isdir(TRAIN_IMG_DIR) or not os.path.isdir(VAL_IMG_DIR):
-        print(f"Error: Dataset directories are not correctly set up.")
+        print("Error: Dataset directories are not correctly set up.")
     else:
         main()
