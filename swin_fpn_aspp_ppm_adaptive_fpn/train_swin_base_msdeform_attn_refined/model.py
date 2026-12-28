@@ -1,9 +1,10 @@
 import timm
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
+from mmcv.ops import DeformConv2d
+from mmcv.ops import MultiScaleDeformableAttention as MSDeformAttention
+from torch import nn
 from torch.nn import LayerNorm
-from mmcv.ops import DeformConv2d, MultiScaleDeformableAttention as MSDeformAttention
 
 
 def build_backbone(config):
@@ -25,9 +26,8 @@ def build_backbone(config):
 
 
 class SemanticGuidedDeformConv(nn.Module):
-    """
-    Applies deformable convolution to the most informative (Top-K) regions guided by a semantic map and
-    standard convolution to the remaining locations.
+    """Applies deformable convolution to the most informative (Top-K) regions guided by a semantic map and standard
+    convolution to the remaining locations.
     """
 
     def __init__(
@@ -74,9 +74,7 @@ class SemanticGuidedDeformConv(nn.Module):
 
     def forward(self, x, guide_map):
         b, _, h, w = x.shape
-        guide_map_resized = F.interpolate(
-            guide_map, size=(h, w), mode="bilinear", align_corners=False
-        ).float()
+        guide_map_resized = F.interpolate(guide_map, size=(h, w), mode="bilinear", align_corners=False).float()
 
         num_elements = h * w
         k = max(1, int(self.top_k_ratio * num_elements))
@@ -123,10 +121,7 @@ class PPM(nn.Module):
         target_size = x.shape[-2:]
         feats = [self.conv_original(x)]
         feats.extend(
-            [
-                F.interpolate(pool(x), target_size, mode="bilinear", align_corners=False)
-                for pool in self.pool_layers
-            ]
+            [F.interpolate(pool(x), target_size, mode="bilinear", align_corners=False) for pool in self.pool_layers]
         )
         x = torch.cat(feats, dim=1)
         return self.conv_last(x)
@@ -269,9 +264,7 @@ class AdaptiveFPN(nn.Module):
         src = feats[2]
         b, c, h, w = src.shape
         spatial_shapes = torch.as_tensor([(h, w)], dtype=torch.long, device=src.device)
-        level_start_index = torch.cat(
-            (spatial_shapes.new_zeros((1,)), spatial_shapes.prod(1).cumsum(0)[:-1])
-        )
+        level_start_index = torch.cat((spatial_shapes.new_zeros((1,)), spatial_shapes.prod(1).cumsum(0)[:-1]))
         src_flat = src.flatten(2).transpose(1, 2)
 
         try:
@@ -286,9 +279,7 @@ class AdaptiveFPN(nn.Module):
                 torch.linspace(0.5, w - 0.5, w, dtype=torch.float32, device=src.device),
             )
         ref = torch.stack((ref_x.flatten(), ref_y.flatten()), -1)
-        ref = ref[None, :, None, :] / torch.as_tensor(
-            [w, h], dtype=torch.float32, device=src.device
-        )
+        ref = ref[None, :, None, :] / torch.as_tensor([w, h], dtype=torch.float32, device=src.device)
         reference_points = ref.repeat(b, 1, 1, 1)
 
         attn_output = self.deform_attn(
@@ -325,12 +316,8 @@ class SwinFPNASPPPPM(nn.Module):
         backbone_channels = [info["num_chs"] for info in self.backbone.feature_info]
 
         sota_config = config.get("sota", {})
-        self.aspp_mid = ASPP(
-            in_channels=backbone_channels[2], out_channels=sota_config["aspp_out_channels"]
-        )
-        self.ppm_deep = PPM(
-            in_channels=backbone_channels[3], out_channels=sota_config["ppm_out_channels"]
-        )
+        self.aspp_mid = ASPP(in_channels=backbone_channels[2], out_channels=sota_config["aspp_out_channels"])
+        self.ppm_deep = PPM(in_channels=backbone_channels[3], out_channels=sota_config["ppm_out_channels"])
 
         self.fusion = AttentionFusion(
             in_channels_high=sota_config["aspp_out_channels"],
@@ -338,7 +325,7 @@ class SwinFPNASPPPPM(nn.Module):
             out_channels=sota_config["fusion_out_channels"],
         )
 
-        fpn_in_channels = backbone_channels[:2] + [sota_config["fusion_out_channels"]]
+        fpn_in_channels = [*backbone_channels[:2], sota_config["fusion_out_channels"]]
         fpn_out_channels = config.get("fpn_out_channels", 256)
         self.fpn = AdaptiveFPN(
             fpn_in_channels,
@@ -399,10 +386,7 @@ class SwinFPNASPPPPM(nn.Module):
     def forward(self, images):
         target_size = images.shape[-2:]
         features = self.backbone(images)
-        c1, c2, c3, c4 = [
-            feat.permute(0, 3, 1, 2).contiguous() if feat.ndim == 4 else feat
-            for feat in features
-        ]
+        c1, c2, c3, c4 = [feat.permute(0, 3, 1, 2).contiguous() if feat.ndim == 4 else feat for feat in features]
 
         aspp_out = self.aspp_mid(c3)
         ppm_out = self.ppm_deep(c4)
@@ -417,10 +401,7 @@ class SwinFPNASPPPPM(nn.Module):
         base_size = fpn_features[0].shape[-2:]
         processed = [
             fpn_features[0],
-            *[
-                F.interpolate(feat, base_size, mode="bilinear", align_corners=False)
-                for feat in fpn_features[1:]
-            ],
+            *[F.interpolate(feat, base_size, mode="bilinear", align_corners=False) for feat in fpn_features[1:]],
         ]
         concatenated = torch.cat(processed, dim=1)
         shared_features = self.shared_head(concatenated)
