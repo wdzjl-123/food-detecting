@@ -6,13 +6,13 @@
 # Path and System
 # -------------------
 # DATA_PATH will be loaded from data.yaml
-OUTPUT_DIR = './runs'
+OUTPUT_DIR = "./runs"
 # Increased workers for faster data loading on powerful systems
 NUM_WORKERS = 16
 
 # Log file and save path for the model
-LOG_FILE = 'dbcd_training.log'
-SAVE_PATH = 'dbcd_best.pth'
+LOG_FILE = "dbcd_training.log"
+SAVE_PATH = "dbcd_best.pth"
 
 # -------------------
 # Model & Dataset
