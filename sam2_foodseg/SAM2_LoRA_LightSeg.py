@@ -1,4 +1,4 @@
-"""
+r"""
 Minimal SAM2 + LoRA fine-tuning script adapted for FoodSeg103.
 
 This script follows the structure described in the shared Canvas example:
@@ -37,11 +37,11 @@ import random
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Iterable
 
 import torch
-import torch.nn as nn
 import torch.nn.functional as F
+from torch import nn
 from torch.utils.data import DataLoader, Dataset
 from torchvision.transforms import functional as TF
 
@@ -50,8 +50,8 @@ try:
 except ImportError:  # pragma: no cover - handled at runtime
     build_sam2 = None
 
-from PIL import Image
 import numpy as np
+from PIL import Image
 
 
 def set_seed(seed: int) -> None:
@@ -104,7 +104,7 @@ class FoodSegDataset(Dataset):
         mask_tensor = torch.from_numpy(np.array(mask, dtype=np.int64)).long()
         return mask_tensor
 
-    def __getitem__(self, idx: int) -> Dict[str, torch.Tensor]:
+    def __getitem__(self, idx: int) -> dict[str, torch.Tensor]:
         image_path = self.samples[idx]
         mask_path = self.mask_dir / image_path.name.replace(".jpg", ".png")
         if not mask_path.exists():
@@ -121,10 +121,9 @@ class FoodSegDataset(Dataset):
         image = self._load_image(image_path)
         mask = self._load_mask(mask_path)
 
-        if self.augment:
-            if random.random() < 0.5:
-                image = TF.hflip(image)
-                mask = torch.flip(mask, dims=[1])
+        if self.augment and random.random() < 0.5:
+            image = TF.hflip(image)
+            mask = torch.flip(mask, dims=[1])
 
         return {
             "image": image,
@@ -175,7 +174,7 @@ class LoRALinear(nn.Module):
         rank: int,
         alpha: float,
         dropout: float,
-    ) -> "LoRALinear":
+    ) -> LoRALinear:
         new_module = cls(
             in_features=linear.in_features,
             out_features=linear.out_features,
@@ -198,7 +197,7 @@ class LoRALinear(nn.Module):
         return result
 
 
-def _locate_module(root: nn.Module, name: str) -> Tuple[nn.Module, str]:
+def _locate_module(root: nn.Module, name: str) -> tuple[nn.Module, str]:
     if "." not in name:
         return root, name
     parent = root
@@ -214,16 +213,14 @@ def inject_lora_adapters(
     alpha: float,
     dropout: float,
     lora_all: bool,
-    name_filter: Optional[List[str]],
+    name_filter: list[str] | None,
 ) -> int:
     """Replace selected nn.Linear modules with LoRALinear modules."""
-    replacements: List[Tuple[str, nn.Linear]] = []
+    replacements: list[tuple[str, nn.Linear]] = []
     for name, child in list(module.named_modules()):
         if not isinstance(child, nn.Linear):
             continue
-        if lora_all:
-            replacements.append((name, child))
-        elif name_filter and any(frag in name for frag in name_filter):
+        if lora_all or (name_filter and any(frag in name for frag in name_filter)):
             replacements.append((name, child))
 
     for name, linear in replacements:
@@ -240,7 +237,7 @@ class LightFPNDecoder(nn.Module):
         self,
         in_channels: int = 256,
         mid_channels: int = 128,
-        highres_channels: Tuple[int, int] = (64, 32),
+        highres_channels: tuple[int, int] = (64, 32),
         num_classes: int = 104,
     ) -> None:
         super().__init__()
@@ -371,12 +368,12 @@ def compute_metrics(conf_mat: torch.Tensor) -> Metrics:
 
 def create_dataloaders(
     args: argparse.Namespace,
-) -> Tuple[DataLoader, DataLoader]:
+) -> tuple[DataLoader, DataLoader]:
     root = Path(args.data_root)
     train_ds = FoodSegDataset(root=root, split="train", img_size=args.img_size, augment=True)
     val_ds = FoodSegDataset(root=root, split="val", img_size=args.img_size, augment=False)
 
-    def collate(batch: List[Dict[str, torch.Tensor]]) -> Dict[str, torch.Tensor]:
+    def collate(batch: list[dict[str, torch.Tensor]]) -> dict[str, torch.Tensor]:
         images = torch.stack([sample["image"] for sample in batch], dim=0)
         masks = torch.stack([sample["mask"] for sample in batch], dim=0)
         ids = [sample["id"] for sample in batch]
@@ -405,7 +402,7 @@ def create_dataloaders(
 
 def prepare_target(
     masks: torch.Tensor,
-    output_size: Tuple[int, int],
+    output_size: tuple[int, int],
     ignore_index: int,
 ) -> torch.Tensor:
     masks = masks.unsqueeze(1).float()
@@ -418,16 +415,16 @@ def train_one_epoch(
     model: SAM2LightSeg,
     data_loader: DataLoader,
     optimizer: torch.optim.Optimizer,
-    scheduler: Optional[torch.optim.lr_scheduler._LRScheduler],
+    scheduler: torch.optim.lr_scheduler._LRScheduler | None,
     scaler: torch.cuda.amp.GradScaler,
     device: torch.device,
     num_classes: int,
     ignore_index: int,
-    amp_dtype: Optional[torch.dtype],
+    amp_dtype: torch.dtype | None,
     log_interval: int,
     epoch: int,
     grad_clip: float,
-) -> Dict[str, float]:
+) -> dict[str, float]:
     model.train()
     running_loss = 0.0
     running_ce = 0.0
@@ -486,8 +483,8 @@ def evaluate(
     device: torch.device,
     num_classes: int,
     ignore_index: int,
-    amp_dtype: Optional[torch.dtype],
-) -> Tuple[Dict[str, float], Metrics]:
+    amp_dtype: torch.dtype | None,
+) -> tuple[dict[str, float], Metrics]:
     model.eval()
     total_loss = 0.0
     total_ce = 0.0
@@ -587,7 +584,7 @@ def initialize_model(args: argparse.Namespace, device: torch.device) -> SAM2Ligh
     return model
 
 
-def parse_args(arg_list: Optional[List[str]] = None) -> argparse.Namespace:
+def parse_args(arg_list: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="LoRA fine-tuning of SAM2 encoder for FoodSeg103.")
     parser.add_argument("--sam2_cfg", type=str, required=True, help="Path to SAM2 model config YAML.")
     parser.add_argument("--sam2_ckpt", type=str, required=True, help="Path to SAM2 checkpoint (.pt).")
@@ -640,7 +637,7 @@ def parse_args(arg_list: Optional[List[str]] = None) -> argparse.Namespace:
     return args
 
 
-def get_amp_dtype(name: str) -> Optional[torch.dtype]:
+def get_amp_dtype(name: str) -> torch.dtype | None:
     if name == "bfloat16":
         return torch.bfloat16
     if name == "float16":
@@ -672,7 +669,7 @@ def save_checkpoint(
     )
 
 
-def run(args: argparse.Namespace) -> Dict[str, object]:
+def run(args: argparse.Namespace) -> dict[str, object]:
     exp_dir = ensure_output_dir(args)
     set_seed(args.seed)
 
@@ -766,10 +763,7 @@ def run(args: argparse.Namespace) -> Dict[str, object]:
 
         if early_stop_patience > 0 and stopped_epoch is None and no_improve_epochs >= early_stop_patience:
             stopped_epoch = epoch
-            print(
-                f"Early stopping triggered at epoch {epoch}: "
-                f"mIoU 未提升已连续 {early_stop_patience} 个 epoch。"
-            )
+            print(f"Early stopping triggered at epoch {epoch}: mIoU 未提升已连续 {early_stop_patience} 个 epoch。")
             break
 
     elapsed = time.time() - start_time
@@ -784,12 +778,12 @@ def run(args: argparse.Namespace) -> Dict[str, object]:
 
     if best_metrics is not None:
         print(
-            f"Training completed in {elapsed/3600:.2f}h. "
+            f"Training completed in {elapsed / 3600:.2f}h. "
             f"Best epoch {best_epoch} -> mIoU {best_metrics.miou:.4f}, "
             f"mAcc {best_metrics.macc:.4f}, aAcc {best_metrics.aacc:.4f}"
         )
     else:
-        print(f"Training completed in {elapsed/3600:.2f}h but no validation metrics were recorded.")
+        print(f"Training completed in {elapsed / 3600:.2f}h but no validation metrics were recorded.")
 
     if stopped_epoch is not None:
         print(f"Training stopped early at epoch {stopped_epoch} (patience = {early_stop_patience}).")

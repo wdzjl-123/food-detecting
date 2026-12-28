@@ -1,15 +1,16 @@
-import torch
-import torch.nn.functional as F
 import os
 
+import torch
+import torch.nn.functional as F
+
+
 def prepare_semantic_negatives(config):
+    """Calculates and saves the top-K most semantically similar classes for each class, to be used as hard negatives
+    during training.
     """
-    Calculates and saves the top-K most semantically similar classes for each class,
-    to be used as hard negatives during training.
-    """
-    embeddings_path = config['embeddings_path']
-    output_path = config['output_path']
-    top_k = config['top_k']
+    embeddings_path = config["embeddings_path"]
+    output_path = config["output_path"]
+    top_k = config["top_k"]
 
     print("--- Preparing Semantic Hard Negatives ---")
     print(f"Loading class embeddings from: {embeddings_path}")
@@ -53,17 +54,15 @@ def prepare_semantic_negatives(config):
     print("Example: Top hard negatives for class 10:", top_k_indices[10].tolist())
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     # Configuration for the preparation script
     config = {
         # Path to the input file containing class text embeddings
-        'embeddings_path': 'gourmetnet_v2_contrastive/class_embeddings.pt',
-        
+        "embeddings_path": "gourmetnet_v2_contrastive/class_embeddings.pt",
         # Path to save the output tensor of negative indices
-        'output_path': 'gourmetnet_v2_contrastive/semantic_negatives.pt',
-        
+        "output_path": "gourmetnet_v2_contrastive/semantic_negatives.pt",
         # Number of hard negatives to find for each class
-        'top_k': 5 
+        "top_k": 5,
     }
-    
+
     prepare_semantic_negatives(config)
