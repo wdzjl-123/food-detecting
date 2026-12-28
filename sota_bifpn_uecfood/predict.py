@@ -1,52 +1,53 @@
-import torch
+import os
+
 import cv2
 import numpy as np
-import os
+import torch
 import yaml
 from PIL import Image
-import albumentations as A
-from albumentations.pytorch import ToTensorV2
 from tqdm import tqdm
 
-from .model import SwinBiFPNASPP
 from .dataset import get_val_transforms
+from .model import SwinBiFPNASPP
+
 
 def get_color_map(n_classes=104, seed=1):
     np.random.seed(seed)
     # Generate a diverse colormap
     return np.random.randint(64, 255, size=(n_classes, 3), dtype=np.uint8)
 
+
 def predict_batch():
     print("--- Starting Prediction on 20 Images ---")
     # --- Configuration ---
     try:
-        with open('data.yaml', 'r') as f:
+        with open("data.yaml") as f:
             data_config = yaml.safe_load(f)
     except FileNotFoundError:
         print("ERROR: data.yaml not found. Please run from the project root.")
         return
 
     model_config = {
-        'num_classes': 104,
-        'img_size': 512,
-        'backbone': {
-            'backbone_name': 'swin_large_patch4_window7_224',
-            'pretrained': False,
+        "num_classes": 104,
+        "img_size": 512,
+        "backbone": {
+            "backbone_name": "swin_large_patch4_window7_224",
+            "pretrained": False,
         },
-        'sota': {
-            'aspp_out_channels': 256,
-            'ppm_out_channels': 512,
-            'fusion_out_channels': 512,
+        "sota": {
+            "aspp_out_channels": 256,
+            "ppm_out_channels": 512,
+            "fusion_out_channels": 512,
         },
-        'fpn_out_channels': 256,
+        "fpn_out_channels": 256,
     }
 
-    weights_path = 'swin_bifpn_aspp_lovasz_best.pth'
-    output_dir = 'swin_bifpn_aspp_lovasz/prediction_outputs'
+    weights_path = "swin_bifpn_aspp_lovasz_best.pth"
+    output_dir = "swin_bifpn_aspp_lovasz/prediction_outputs"
     num_images_to_predict = 20
 
     # --- Get list of sample images ---
-    test_img_dir = os.path.join(data_config['path'], data_config['test'])
+    test_img_dir = os.path.join(data_config["path"], data_config["test"])
     try:
         sample_image_names = sorted(os.listdir(test_img_dir))[:num_images_to_predict]
         print(f"Found {len(sample_image_names)} images to predict on.")
@@ -76,9 +77,9 @@ def predict_batch():
             print(f"\nSkipping {image_name}, could not open: {e}")
             continue
 
-        transform = get_val_transforms(img_size=model_config['img_size'])
+        transform = get_val_transforms(img_size=model_config["img_size"])
         transformed = transform(image=original_image)
-        image_tensor = transformed['image'].unsqueeze(0).to(device)
+        image_tensor = transformed["image"].unsqueeze(0).to(device)
 
         with torch.no_grad():
             seg_logits, _, _ = model(image_tensor)
@@ -86,9 +87,9 @@ def predict_batch():
 
         h, w = pred_mask.shape
         vis_image = cv2.resize(original_image, (w, h))
-        
+
         colored_mask = np.zeros((h, w, 3), dtype=np.uint8)
-        for i in range(1, model_config['num_classes']): # Ignore background
+        for i in range(1, model_config["num_classes"]):  # Ignore background
             colored_mask[pred_mask == i] = color_map[i]
 
         overlay = cv2.addWeighted(vis_image, 0.6, colored_mask, 0.4, 0)
@@ -96,5 +97,6 @@ def predict_batch():
 
     print(f"\n✨ {len(sample_image_names)} prediction images saved to {output_dir}/\n")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     predict_batch()
