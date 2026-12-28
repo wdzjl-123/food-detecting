@@ -1,18 +1,18 @@
-import torch
-import torch.nn as nn
 import torch.nn.functional as F
+from torch import nn
 
 # ====================================================================
 # 1. Dice Loss for Segmentation
 # ====================================================================
 
+
 class DiceLoss(nn.Module):
+    """Dice Loss, a popular loss function for semantic segmentation. It measures the overlap between the predicted and
+    ground truth masks.
     """
-    Dice Loss, a popular loss function for semantic segmentation.
-    It measures the overlap between the predicted and ground truth masks.
-    """
+
     def __init__(self, smooth=1e-6, ignore_index=255):
-        super(DiceLoss, self).__init__()
+        super().__init__()
         self.smooth = smooth
         self.ignore_index = ignore_index
 
@@ -24,7 +24,7 @@ class DiceLoss(nn.Module):
         # One-hot encode the target mask
         if len(targets.shape) == 3:
             targets_one_hot = F.one_hot(targets, num_classes=num_classes).permute(0, 3, 1, 2)
-        else: # Already one-hot
+        else:  # Already one-hot
             targets_one_hot = targets
 
         # Create a mask to ignore specified index
@@ -44,24 +44,24 @@ class DiceLoss(nn.Module):
         union = probs_flat.sum(2) + targets_flat.sum(2)
 
         # Calculate Dice score and Dice loss
-        dice_score = (2. * intersection + self.smooth) / (union + self.smooth)
+        dice_score = (2.0 * intersection + self.smooth) / (union + self.smooth)
         dice_loss = 1 - dice_score.mean()
 
         return dice_loss
+
 
 # ====================================================================
 # 2. Combined Loss for the DBCD Model
 # ====================================================================
 
+
 class DBCDLoss(nn.Module):
+    """A combined loss function for the DBCD model, which has three outputs: 1. Main segmentation logits 2. Boundary
+    logits 3. Auxiliary segmentation logits.
     """
-    A combined loss function for the DBCD model, which has three outputs:
-    1. Main segmentation logits
-    2. Boundary logits
-    3. Auxiliary segmentation logits
-    """
+
     def __init__(self, num_classes, seg_weight=1.0, boundary_weight=10.0, aux_weight=0.4, ignore_index=255):
-        super(DBCDLoss, self).__init__()
+        super().__init__()
         self.num_classes = num_classes
         self.seg_weight = seg_weight
         self.boundary_weight = boundary_weight
@@ -92,16 +92,12 @@ class DBCDLoss(nn.Module):
         loss_aux = self.ce_loss(aux_logits, seg_targets)
 
         # --- Total Weighted Loss ---
-        total_loss = (
-            self.seg_weight * loss_seg + 
-            self.boundary_weight * loss_boundary + 
-            self.aux_weight * loss_aux
-        )
+        total_loss = self.seg_weight * loss_seg + self.boundary_weight * loss_boundary + self.aux_weight * loss_aux
 
         # Return individual components for logging
         return total_loss, {
-            'loss_seg': loss_seg.item(),
-            'loss_boundary': loss_boundary.item(),
-            'loss_aux': loss_aux.item(),
-            'loss_total': total_loss.item()
+            "loss_seg": loss_seg.item(),
+            "loss_boundary": loss_boundary.item(),
+            "loss_aux": loss_aux.item(),
+            "loss_total": total_loss.item(),
         }

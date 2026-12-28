@@ -1,7 +1,10 @@
-import torch
-from model import XHeadModel
-from loss import XHeadLoss
 import os
+import sys
+
+import torch
+from loss import XHeadLoss
+from model import XHeadModel
+
 
 def run_unit_test():
     print("Running X-Head unit test...")
@@ -10,8 +13,8 @@ def run_unit_test():
     # Using default parameters for a quick test
     # Adjust backbone_name if you have a specific one installed
     model = XHeadModel(
-        backbone_name='swin_tiny_patch4_window7_224', # Use a smaller backbone for faster testing
-        pretrained=False, # No need to download weights for a unit test
+        backbone_name="swin_tiny_patch4_window7_224",  # Use a smaller backbone for faster testing
+        pretrained=False,  # No need to download weights for a unit test
         num_classes=104,
         fpn_out=192,
         ssp_out=256,
@@ -19,14 +22,14 @@ def run_unit_test():
         fuse_out=256,
         head_mid=256,
         proto_k=2,
-        sync_bn=False
+        sync_bn=False,
     )
-    model.eval() # Set to eval mode
+    model.eval()  # Set to eval mode
     print("Model instantiated successfully.")
 
     # 2. Dummy Input
     batch_size = 2
-    img_size = 224 # Smaller size for quick test
+    img_size = 224  # Smaller size for quick test
     dummy_input = torch.randn(batch_size, 3, img_size, img_size)
     print(f"Dummy input shape: {dummy_input.shape}")
 
@@ -37,9 +40,15 @@ def run_unit_test():
 
     # 4. Assert Output Shapes
     expected_output_size = (img_size, img_size)
-    assert seg_logits.shape == (batch_size, 104, *expected_output_size), f"Seg logits shape mismatch: {seg_logits.shape}"
-    assert boundary_logits.shape == (batch_size, 1, *expected_output_size), f"Boundary logits shape mismatch: {boundary_logits.shape}"
-    assert aux_logits.shape == (batch_size, 104, *expected_output_size), f"Aux logits shape mismatch: {aux_logits.shape}"
+    assert seg_logits.shape == (batch_size, 104, *expected_output_size), (
+        f"Seg logits shape mismatch: {seg_logits.shape}"
+    )
+    assert boundary_logits.shape == (batch_size, 1, *expected_output_size), (
+        f"Boundary logits shape mismatch: {boundary_logits.shape}"
+    )
+    assert aux_logits.shape == (batch_size, 104, *expected_output_size), (
+        f"Aux logits shape mismatch: {aux_logits.shape}"
+    )
     print("Output shapes asserted successfully.")
 
     # 5. Inspect Explain Dictionary
@@ -67,7 +76,7 @@ def run_unit_test():
         lambda_proto=0.1,
         num_classes=104,
         ignore_index=255,
-        proto_k=2
+        proto_k=2,
     )
     total_loss, loss_dict = loss_fn(seg_logits, boundary_logits, aux_logits, explain, dummy_targets)
     print(f"Loss function computed. Total Loss: {total_loss.item():.4f}")
@@ -75,20 +84,21 @@ def run_unit_test():
 
     print("\nX-Head unit test completed successfully!")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     # Ensure timm is installed for the backbone
     try:
         import timm
     except ImportError:
         print("timm library not found. Please install it: pip install timm")
-        exit()
-    
+        sys.exit()
+
     # Change current working directory to x_head for relative imports to work
     original_cwd = os.getcwd()
     script_dir = os.path.dirname(os.path.abspath(__file__))
     os.chdir(script_dir)
-    
+
     try:
         run_unit_test()
     finally:
-        os.chdir(original_cwd) # Change back to original directory
+        os.chdir(original_cwd)  # Change back to original directory
