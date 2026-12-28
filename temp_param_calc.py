@@ -1,28 +1,26 @@
-import torch
-import timm
-import sys
 import os
+import sys
 
 # Add the parent directory to sys.path to allow importing swin_fpn_aspp_ppm
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '.')))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), ".")))
 
 from swin_fpn_aspp_ppm.model import SwinFPNASPPPPM
 
 # Define a dummy config matching train.py defaults
 config = {
-    'num_classes': 104,
-    'img_size': 512,
-    'backbone': {
-        'backbone_name': 'swin_large_patch4_window7_224',
-        'pretrained': False, # Set to False to avoid downloading weights during parameter count
-        'out_indices': (0, 1, 2, 3),
+    "num_classes": 104,
+    "img_size": 512,
+    "backbone": {
+        "backbone_name": "swin_large_patch4_window7_224",
+        "pretrained": False,  # Set to False to avoid downloading weights during parameter count
+        "out_indices": (0, 1, 2, 3),
     },
-    'sota': {
-        'aspp_out_channels': 256,
-        'ppm_out_channels': 512,
-        'fusion_out_channels': 512,
+    "sota": {
+        "aspp_out_channels": 256,
+        "ppm_out_channels": 512,
+        "fusion_out_channels": 512,
     },
-    'fpn_out_channels': 256,
+    "fpn_out_channels": 256,
 }
 
 model = SwinFPNASPPPPM(config)
@@ -44,7 +42,7 @@ param_counts = {
 
 # Iterate through named direct children of the model
 for name, module in model.named_children():
-    if name in param_counts: # Check if this is one of our top-level components
+    if name in param_counts:  # Check if this is one of our top-level components
         param_counts[name] = sum(p.numel() for p in module.parameters() if p.requires_grad)
     # If there are other top-level modules not explicitly listed, they won't be counted here.
     # For this specific model, the listed components should cover all trainable parameters.

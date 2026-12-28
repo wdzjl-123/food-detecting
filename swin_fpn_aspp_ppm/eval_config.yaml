@@ -1,6 +1,6 @@
 # Configuration for evaluation, matching the successful training run.
-log_file: 'evaluation.log'
-data_config: 'data.yaml' # Assumes data.yaml is in the root directory
+log_file: "evaluation.log"
+data_config: "data.yaml" # Assumes data.yaml is in the root directory
 num_classes: 104
 batch_size_per_gpu: 8
 img_size: 512
@@ -17,7 +17,7 @@ loss_weights:
 
 # Model architecture
 backbone:
-  backbone_name: 'swin_large_patch4_window7_224'
+  backbone_name: "swin_large_patch4_window7_224"
   pretrained: false # Set to false, as we are loading a full checkpoint
   out_indices: [0, 1, 2, 3]
 
