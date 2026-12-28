@@ -1,17 +1,16 @@
-"""基于 YAML 配置启动 SAM2 + LoRA 食物分割训练的便捷脚本。"""
+"""基于 YAML 配置启动 SAM2 + LoRA 食物分割训练的便捷脚本。."""
 
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any
 
 import yaml
-
 from SAM2_LoRA_LightSeg import parse_args, run
 
 
-def load_config(path: Path) -> Dict[str, Any]:
+def load_config(path: Path) -> dict[str, Any]:
     if not path.exists():
         raise FileNotFoundError(f"配置文件不存在：{path}")
     with path.open("r", encoding="utf-8") as f:
@@ -21,8 +20,8 @@ def load_config(path: Path) -> Dict[str, Any]:
     return data
 
 
-def config_dict_to_cli_args(config: Dict[str, Any]) -> List[str]:
-    args: List[str] = []
+def config_dict_to_cli_args(config: dict[str, Any]) -> list[str]:
+    args: list[str] = []
     for key, value in config.items():
         flag = f"--{key}"
         if value is None:
@@ -68,10 +67,7 @@ def main() -> None:
             f"输出目录：{summary['output_dir']}"
         )
     else:
-        print(
-            f"训练结束，最优 epoch = {summary['best_epoch']}, "
-            f"输出目录：{summary['output_dir']}"
-        )
+        print(f"训练结束，最优 epoch = {summary['best_epoch']}, 输出目录：{summary['output_dir']}")
 
 
 if __name__ == "__main__":
