@@ -75,28 +75,30 @@ def main():
     parser.add_argument("--backbone-name", default="swin_large_patch4_window7_224")
     args = parser.parse_args()
 
-    with open('data.yaml', 'r') as f:
+    with open("data.yaml") as f:
         data_config = yaml.safe_load(f)
 
     if args.weights_path:
         weights_path = args.weights_path
     elif args.ablation_mode == "full":
-        weights_path = 'champion_csdaf_best.pth'
+        weights_path = "champion_csdaf_best.pth"
     else:
-        weights_path = f'champion_csdaf_{args.ablation_mode}.pth'
+        weights_path = f"champion_csdaf_{args.ablation_mode}.pth"
 
     if args.output_dir is None:
         timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        output_dir = os.path.join('champion_model_csdaf', 'prediction_outputs_academic', f"{args.ablation_mode}_{timestamp}")
+        output_dir = os.path.join(
+            "champion_model_csdaf", "prediction_outputs_academic", f"{args.ablation_mode}_{timestamp}"
+        )
     else:
         output_dir = args.output_dir
     os.makedirs(output_dir, exist_ok=True)
 
     model_config = {
-        'num_classes': 104,
-        'img_size': args.img_size,
-        'ablation_mode': args.ablation_mode,
-        'backbone': {'backbone_name': args.backbone_name, 'pretrained': False},
+        "num_classes": 104,
+        "img_size": args.img_size,
+        "ablation_mode": args.ablation_mode,
+        "backbone": {"backbone_name": args.backbone_name, "pretrained": False},
     }
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -106,38 +108,38 @@ def main():
     model.load_state_dict(torch.load(weights_path, map_location=device))
     model.eval()
 
-    image_dir = os.path.join(data_config['path'], data_config[args.split])
-    mask_dir = image_dir.replace('images', 'masks')
+    image_dir = os.path.join(data_config["path"], data_config[args.split])
+    mask_dir = image_dir.replace("images", "masks")
     image_names = sorted(os.listdir(image_dir))
     rng = random.Random(args.seed)
     sample_count = min(args.num_images, len(image_names))
     selected_names = rng.sample(image_names, sample_count)
 
     transform = get_val_transforms(img_size=args.img_size)
-    color_map = get_distinguishable_colors(model_config['num_classes'])
+    color_map = get_distinguishable_colors(model_config["num_classes"])
 
     for image_name in tqdm(selected_names, desc=f"Visualizing {args.ablation_mode}"):
         image_path = os.path.join(image_dir, image_name)
-        mask_path = os.path.join(mask_dir, os.path.splitext(image_name)[0] + '.png')
+        mask_path = os.path.join(mask_dir, os.path.splitext(image_name)[0] + ".png")
 
         original_image = np.array(Image.open(image_path).convert("RGB"))
         gt_mask = np.array(Image.open(mask_path).convert("L"))
 
         transformed = transform(image=original_image)
-        image_tensor = transformed['image'].unsqueeze(0).to(device)
+        image_tensor = transformed["image"].unsqueeze(0).to(device)
 
         with torch.no_grad():
             seg_logits, _, _ = model(image_tensor)
-            seg_logits = F.interpolate(seg_logits, size=gt_mask.shape, mode='bilinear', align_corners=False)
+            seg_logits = F.interpolate(seg_logits, size=gt_mask.shape, mode="bilinear", align_corners=False)
             pred_mask = torch.argmax(seg_logits, dim=1).squeeze(0).cpu().numpy()
 
         vis_image = cv2.resize(original_image, (gt_mask.shape[1], gt_mask.shape[0]))
-        grid = visualize_comparison(vis_image, gt_mask, pred_mask, color_map, model_config['num_classes'])
+        grid = visualize_comparison(vis_image, gt_mask, pred_mask, color_map, model_config["num_classes"])
         output_path = os.path.join(output_dir, f"vis_{os.path.splitext(image_name)[0]}.png")
         cv2.imwrite(output_path, cv2.cvtColor(grid, cv2.COLOR_RGB2BGR))
 
     print(f"Saved {sample_count} visualizations to {output_dir}")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
