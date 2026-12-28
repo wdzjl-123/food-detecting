@@ -1,17 +1,19 @@
 # contour2calorie/sota_comparison/predict.py
 import os
-import torch
-import albumentations as A
-from albumentations.pytorch import ToTensorV2
-from tqdm import tqdm
-from PIL import Image
-import numpy as np
-import cv2
-import segmentation_models_pytorch as smp
 
 # 将项目根目录添加到Python路径中
 import sys
-project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+
+import albumentations as A
+import cv2
+import numpy as np
+import segmentation_models_pytorch as smp
+import torch
+from albumentations.pytorch import ToTensorV2
+from PIL import Image
+from tqdm import tqdm
+
+project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
@@ -26,23 +28,22 @@ MODEL_PATH = os.path.join(os.path.dirname(__file__), "deeplabv3plus_resnet50_bes
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "predict_results/")
 
 # 模型和图像参数
-ENCODER_NAME = 'resnet50'
+ENCODER_NAME = "resnet50"
 IMAGE_SIZE = 256
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+
 
 # =================================================================================
 # 2. 预测函数
 # =================================================================================
 def predict_and_save(model, image_path, transform, device, output_dir):
-    """
-    对单张图片进行预测并保存结果
-    """
+    """对单张图片进行预测并保存结果."""
     # 读取和预处理图像
     original_image = Image.open(image_path).convert("RGB")
     image_np = np.array(original_image)
-    
+
     augmented = transform(image=image_np)
-    image_tensor = augmented['image'].unsqueeze(0).to(device)
+    image_tensor = augmented["image"].unsqueeze(0).to(device)
 
     model.eval()
     with torch.no_grad():
@@ -62,11 +63,11 @@ def predict_and_save(model, image_path, transform, device, output_dir):
 
     # 保存结果
     base_filename = os.path.splitext(os.path.basename(image_path))[0]
-    
+
     # 保存二值化掩码
     mask_filename = os.path.join(output_dir, f"{base_filename}_mask.png")
     cv2.imwrite(mask_filename, (binary_mask * 255).astype(np.uint8))
-    
+
     # 保存叠加后的图像
     overlay_filename = os.path.join(output_dir, f"{base_filename}_overlay.png")
     cv2.imwrite(overlay_filename, cv2.cvtColor(overlay_image, cv2.COLOR_RGB2BGR))
@@ -89,15 +90,17 @@ def main():
     if not os.path.isdir(INPUT_IMAGE_DIR):
         print(f"错误: 输入图像目录未找到 at '{INPUT_IMAGE_DIR}'")
         return
-        
+
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     # 定义与训练时相同的图像变换
-    transform = A.Compose([
-        A.Resize(IMAGE_SIZE, IMAGE_SIZE),
-        A.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
-        ToTensorV2(),
-    ])
+    transform = A.Compose(
+        [
+            A.Resize(IMAGE_SIZE, IMAGE_SIZE),
+            A.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+            ToTensorV2(),
+        ]
+    )
 
     # 加载模型
     model = smp.DeepLabV3Plus(
@@ -109,7 +112,7 @@ def main():
     model.load_state_dict(torch.load(MODEL_PATH, map_location=torch.device(DEVICE)))
 
     # 获取所有图像文件
-    image_files = [f for f in os.listdir(INPUT_IMAGE_DIR) if f.endswith(('.png', '.jpg', '.jpeg'))]
+    image_files = [f for f in os.listdir(INPUT_IMAGE_DIR) if f.endswith((".png", ".jpg", ".jpeg"))]
 
     if not image_files:
         print("在输入目录中没有找到图像文件。")
@@ -123,5 +126,6 @@ def main():
     print("\n--- Prediction Finished ---")
     print(f"All results have been saved to '{OUTPUT_DIR}'")
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     main()

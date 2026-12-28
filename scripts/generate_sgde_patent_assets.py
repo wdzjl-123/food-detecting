@@ -2,9 +2,8 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
-from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 from PIL import Image, ImageDraw
-
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "outputs" / "sgde_patent_assets"
@@ -13,15 +12,45 @@ SGDE_VIS_DIR = ROOT / "outputs" / "csdaf_ablation" / "vis" / "spatial_only"
 
 
 RESULTS = [
-    {"config": "no_csdaf", "val_mIoU": 0.5045, "val_mAcc": 0.6114, "val_aAcc": 0.7115, "test_mIoU": 0.4624, "test_mAcc": 0.5639, "test_aAcc": 0.6987},
-    {"config": "spatial_only", "val_mIoU": 0.5016, "val_mAcc": 0.6123, "val_aAcc": 0.7142, "test_mIoU": 0.4698, "test_mAcc": 0.5693, "test_aAcc": 0.7021},
-    {"config": "channel_only", "val_mIoU": 0.4885, "val_mAcc": 0.5989, "val_aAcc": 0.7065, "test_mIoU": 0.4588, "test_mAcc": 0.5627, "test_aAcc": 0.6974},
-    {"config": "full", "val_mIoU": 0.4999, "val_mAcc": 0.6069, "val_aAcc": 0.7071, "test_mIoU": 0.4608, "test_mAcc": 0.5628, "test_aAcc": 0.6971},
+    {
+        "config": "no_csdaf",
+        "val_mIoU": 0.5045,
+        "val_mAcc": 0.6114,
+        "val_aAcc": 0.7115,
+        "test_mIoU": 0.4624,
+        "test_mAcc": 0.5639,
+        "test_aAcc": 0.6987,
+    },
+    {
+        "config": "spatial_only",
+        "val_mIoU": 0.5016,
+        "val_mAcc": 0.6123,
+        "val_aAcc": 0.7142,
+        "test_mIoU": 0.4698,
+        "test_mAcc": 0.5693,
+        "test_aAcc": 0.7021,
+    },
+    {
+        "config": "channel_only",
+        "val_mIoU": 0.4885,
+        "val_mAcc": 0.5989,
+        "val_aAcc": 0.7065,
+        "test_mIoU": 0.4588,
+        "test_mAcc": 0.5627,
+        "test_aAcc": 0.6974,
+    },
+    {
+        "config": "full",
+        "val_mIoU": 0.4999,
+        "val_mAcc": 0.6069,
+        "val_aAcc": 0.7071,
+        "test_mIoU": 0.4608,
+        "test_mAcc": 0.5628,
+        "test_aAcc": 0.6971,
+    },
 ]
 
-MAIN_RESULTS = [
-    item for item in RESULTS if item["config"] in {"no_csdaf", "spatial_only"}
-]
+MAIN_RESULTS = [item for item in RESULTS if item["config"] in {"no_csdaf", "spatial_only"}]
 
 
 def ensure_dir():
@@ -55,15 +84,15 @@ def save_tables():
 
 
 def draw_box(ax, x, y, w, h, text, fc="#f8f3eb", ec="#8b6d4a", fontsize=11):
-    box = FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.03",
-                         linewidth=1.5, edgecolor=ec, facecolor=fc)
+    box = FancyBboxPatch(
+        (x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.03", linewidth=1.5, edgecolor=ec, facecolor=fc
+    )
     ax.add_patch(box)
     ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=fontsize, color="#2d261f")
 
 
 def draw_arrow(ax, x1, y1, x2, y2, color="#8b6d4a"):
-    arrow = FancyArrowPatch((x1, y1), (x2, y2), arrowstyle="-|>", mutation_scale=15,
-                            linewidth=1.5, color=color)
+    arrow = FancyArrowPatch((x1, y1), (x2, y2), arrowstyle="-|>", mutation_scale=15, linewidth=1.5, color=color)
     ax.add_patch(arrow)
 
 
@@ -75,7 +104,9 @@ def generate_logic_diagram():
     fig.patch.set_facecolor("#fcfaf6")
 
     ax.text(0.05, 0.93, "SGDE 逻辑图（跨尺度语义引导细节增强）", fontsize=18, weight="bold", color="#2d261f")
-    ax.text(0.05, 0.89, "核心逻辑：低分辨率语义特征生成空间注意图，跨尺度增强高分辨率细节特征", fontsize=11, color="#5d5145")
+    ax.text(
+        0.05, 0.89, "核心逻辑：低分辨率语义特征生成空间注意图，跨尺度增强高分辨率细节特征", fontsize=11, color="#5d5145"
+    )
 
     draw_box(ax, 0.06, 0.70, 0.13, 0.10, "输入食物图像", fc="#fffdf8")
     draw_box(ax, 0.24, 0.70, 0.15, 0.10, "多尺度特征提取网络", fc="#fffdf8")
@@ -142,10 +173,25 @@ def generate_result_chart():
         ax.set_axisbelow(True)
         ax.tick_params(axis="x", rotation=0)
         for b, v in zip(bars, vals):
-            ax.text(b.get_x() + b.get_width() / 2, v + (ymax - ymin) * 0.03, f"{v:.4f}", ha="center", va="bottom", fontsize=10, weight="bold")
+            ax.text(
+                b.get_x() + b.get_width() / 2,
+                v + (ymax - ymin) * 0.03,
+                f"{v:.4f}",
+                ha="center",
+                va="bottom",
+                fontsize=10,
+                weight="bold",
+            )
 
     fig.suptitle("SGDE 主方案对比结果图", fontsize=18, weight="bold", color="#2d261f")
-    fig.text(0.5, 0.02, "说明：该图仅围绕 SGDE（spatial_only）与无引导融合 baseline（no_csdaf）展开，不再混入 full/channel_only 结果。", ha="center", fontsize=11, color="#5d5145")
+    fig.text(
+        0.5,
+        0.02,
+        "说明：该图仅围绕 SGDE（spatial_only）与无引导融合 baseline（no_csdaf）展开，不再混入 full/channel_only 结果。",
+        ha="center",
+        fontsize=11,
+        color="#5d5145",
+    )
     plt.tight_layout(rect=[0, 0.05, 1, 0.94])
     out = OUT_DIR / "sgde_ablation_result_chart.png"
     plt.savefig(out, bbox_inches="tight", facecolor=fig.get_facecolor())
@@ -200,9 +246,13 @@ def generate_result_montage():
     header_h = 36
     title_h = 28
     rows = len(pil_pairs)
-    canvas = Image.new("RGB", (max_w * 2 + margin * 3, rows * (max_h + header_h) + margin * (rows + 1) + title_h), (252, 250, 246))
+    canvas = Image.new(
+        "RGB", (max_w * 2 + margin * 3, rows * (max_h + header_h) + margin * (rows + 1) + title_h), (252, 250, 246)
+    )
     draw = ImageDraw.Draw(canvas)
-    draw.text((margin, margin // 2), "SGDE 结果对比图：左列为 no_csdaf，右列为 spatial_only（SGDE 主方案）", fill=(45, 38, 31))
+    draw.text(
+        (margin, margin // 2), "SGDE 结果对比图：左列为 no_csdaf，右列为 spatial_only（SGDE 主方案）", fill=(45, 38, 31)
+    )
     for idx, (img_a, img_b, name) in enumerate(pil_pairs):
         y = title_h + margin + idx * (max_h + header_h + margin)
         x1 = margin
@@ -211,7 +261,9 @@ def generate_result_montage():
             frame = Image.new("RGB", (max_w, max_h), (255, 255, 255))
             frame.paste(img.resize((max_w, max_h)))
             canvas.paste(frame, (x, y + header_h))
-            draw.rectangle((x - 3, y + header_h - 3, x + max_w + 3, y + header_h + max_h + 3), outline=(143, 119, 92), width=2)
+            draw.rectangle(
+                (x - 3, y + header_h - 3, x + max_w + 3, y + header_h + max_h + 3), outline=(143, 119, 92), width=2
+            )
             draw.text((x, y), f"{title} | {name}", fill=(58, 49, 41))
     out = OUT_DIR / "sgde_result_montage.png"
     canvas.save(out)
