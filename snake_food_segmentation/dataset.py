@@ -1,9 +1,10 @@
 # dataset.py
 import os
-import cv2
+
 import numpy as np
-from torch.utils.data import Dataset
 from PIL import Image
+from torch.utils.data import Dataset
+
 
 class FoodDataset(Dataset):
     def __init__(self, images_dir, masks_dir, transform=None):
@@ -17,8 +18,8 @@ class FoodDataset(Dataset):
 
     def __getitem__(self, i):
         idx = self.ids[i]
-        img_file = os.path.join(self.images_dir, idx + '.jpg')  # 或者你的图片格式
-        mask_file = os.path.join(self.masks_dir, idx + '.png')  # 或者你的掩码格式
+        img_file = os.path.join(self.images_dir, idx + ".jpg")  # 或者你的图片格式
+        mask_file = os.path.join(self.masks_dir, idx + ".png")  # 或者你的掩码格式
 
         image = Image.open(img_file).convert("RGB")
         mask = Image.open(mask_file).convert("L")
@@ -35,11 +36,11 @@ class FoodDataset(Dataset):
 
         if self.transform:
             augmented = self.transform(image=image, mask=mask)
-            image = augmented['image']
-            mask = augmented['mask']
+            image = augmented["image"]
+            mask = augmented["mask"]
 
         # Ensure image is float32 for model input
         # ToTensorV2 already normalizes to [0, 1] if input is uint8
-        image = image.float() # Ensure float type
+        image = image.float()  # Ensure float type
 
         return image, mask
