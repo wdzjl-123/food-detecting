@@ -1,0 +1,41 @@
+sam2_cfg: sam2/configs/sam2.1/sam2.1_hiera_t.yaml
+sam2_ckpt: sam2/checkpoints/sam2.1_hiera_tiny.pt
+data_root: datasets/FoodSeg103_final_split
+output_dir: runs/sam2_foodseg
+experiment_name: foodseg103_hiera_tiny
+
+img_size: 1024
+num_classes: 104
+batch_size: 8
+val_batch_size: 2
+epochs: 100
+lr: 0.0003
+weight_decay: 0.0001
+betas:
+  - 0.9
+  - 0.999
+num_workers: 8
+grad_clip: 1.0
+poly_power: 0.9
+
+lora_rank: 8
+lora_alpha: 16.0
+lora_dropout: 0.0
+lora_all: false
+lora_name_filter:
+  - stages.3
+  - blocks
+  - attn
+  - mlp
+
+decoder_in_channels: 256
+decoder_mid_channels: 128
+decoder_highres_c1: 64
+decoder_highres_c2: 32
+
+device:
+amp_dtype: bfloat16
+seed: 42
+log_interval: 25
+ignore_index: 255
+early_stop_patience: 20

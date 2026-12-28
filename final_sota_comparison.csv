@@ -1,0 +1,5 @@
+Model,IoU (↑),Dice (↑),Precision (↑),Recall (↑)
+对于高精度语义分割任务，追求一个端到端的、一次性输出高质量掩码的单一模型，可能比‘分割+后处理精炼’的串联式流程更为有效”,0.927,0.960,0.953,0.971
+"Ours (EfficientUNet-B3 Only)",0.931,0.964,0.957,0.971
+"Ours (UNet+Snake, Best Ablation)",0.868,0.930,0.950,0.911
+"Ours (UNet+GNN, End-to-End)",0.859,0.924,N/A,N/A

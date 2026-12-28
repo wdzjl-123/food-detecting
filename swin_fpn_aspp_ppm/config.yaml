@@ -1,0 +1,53 @@
+# Training Configuration for SwinFPNASPPPPM
+
+# --- Paths and Logging ---
+log_file: 'training.log'
+save_path: 'swin_fpn_aspp_ppm_best.pth'
+data_config: 'data.yaml' # Path to the dataset configuration file
+
+# --- Model and Data ---
+num_classes: 104
+img_size: 512
+batch_size_per_gpu: 12 # Adjusted for potential memory constraints
+
+# --- Training Strategy ---
+warmup_epochs: 3
+epochs: 200
+early_stop_patience: 25
+freeze_backbone: true # Set to true for initial warmup/transfer learning stages
+
+# --- Optimizer and Scheduler ---
+learning_rate: 1e-4      # Base LR for warmup
+finetune_lr: 2.5e-5        # Base LR for finetuning
+backbone_lr_multiplier: 0.2 # Multiplier for backbone parameters
+weight_decay: 0.05
+scheduler:
+  T_0: 30
+  T_mult: 2
+  eta_min: 1e-5
+
+# --- Loss Weights ---
+# total_loss = main_loss + aux_loss_weight * aux_loss + boundary_loss_weight * boundary_loss
+aux_loss_weight: 0.0111
+boundary_loss_weight: 0.1050505
+# Weights for the main segmentation loss components
+# main_loss = ce_weight * ce + dice_weight * dice + lovasz_weight * lovasz
+loss_weights:
+  ce_weight: 0.2
+  dice_weight: 0.4
+  lovasz_weight: 0.4
+
+# --- DDP and Hardware ---
+num_workers: 8
+base_port: 12365 # Port for DDP
+
+# --- Model Architecture ---
+backbone:
+  backbone_name: 'swin_large_patch4_window7_224'
+  pretrained: true
+  out_indices: [0, 1, 2, 3]
+sota:
+  aspp_out_channels: 256
+  ppm_out_channels: 512
+  fusion_out_channels: 512
+fpn_out_channels: 256

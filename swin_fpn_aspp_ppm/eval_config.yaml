@@ -1,0 +1,29 @@
+# Configuration for evaluation, matching the successful training run.
+log_file: 'evaluation.log'
+data_config: 'data.yaml' # Assumes data.yaml is in the root directory
+num_classes: 104
+batch_size_per_gpu: 8
+img_size: 512
+num_workers: 4
+base_port: 12364
+
+# Loss function settings (not used in eval, but good for consistency)
+aux_loss_weight: 0.4
+boundary_loss_weight: 0.0
+loss_weights:
+  ce_weight: 0.7
+  dice_weight: 0.3
+  lovasz_weight: 0.0
+
+# Model architecture
+backbone:
+  backbone_name: 'swin_large_patch4_window7_224'
+  pretrained: false # Set to false, as we are loading a full checkpoint
+  out_indices: [0, 1, 2, 3]
+
+sota:
+  aspp_out_channels: 256
+  ppm_out_channels: 512
+  fusion_out_channels: 512
+
+fpn_out_channels: 256
